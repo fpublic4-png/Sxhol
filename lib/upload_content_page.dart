@@ -9,16 +9,16 @@ class PracticeQuestion {
   String question;
   String type;
   List<String> options;
-  String? correctAnswer;
+  int? correctAnswerIndex; // Use an index for the correct answer
   String? subjectiveAnswer;
 
   PracticeQuestion({
     this.question = '',
     this.type = 'Objective',
-    this.options = const ['', '', '', ''],
-    this.correctAnswer,
+    List<String>? options,
+    this.correctAnswerIndex,
     this.subjectiveAnswer,
-  });
+  }) : options = options ?? ['', '', '', ''];
 }
 
 // --- Main Page ---
@@ -646,13 +646,26 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         'createdAt': FieldValue.serverTimestamp(),
         'content': _materialType == 'Notes' ? _notesController.text : null,
         'questions': _materialType == 'Practice Questions'
-            ? _questions.map((q) => {
-                  'question': q.question,
-                  'type': q.type,
-                  'options': q.options,
-                  'correctAnswer': q.correctAnswer,
-                  'subjectiveAnswer': q.subjectiveAnswer,
-                }).toList()
+            ? _questions.map((q) {
+                if (q.type == 'Objective') {
+                  // For Objective questions, save options and the correct answer text
+                  return {
+                    'question': q.question,
+                    'type': q.type,
+                    'options': q.options,
+                    'correctAnswer': q.correctAnswerIndex != null
+                        ? q.options[q.correctAnswerIndex!]
+                        : null,
+                  };
+                } else {
+                  // For Subjective questions, only save the subjective answer
+                  return {
+                    'question': q.question,
+                    'type': q.type,
+                    'subjectiveAnswer': q.subjectiveAnswer,
+                  };
+                }
+              }).toList()
             : null,
       };
 
@@ -772,16 +785,20 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
             if (question.type == 'Objective') ...[
                 const SizedBox(height: 10),
                 const Text('Options & Correct Answer', style: TextStyle(fontWeight: FontWeight.bold)),
-                 ...List.generate(4, (i) {
-                  return RadioListTile<String>(
-                    value: question.options[i],
-                    groupValue: question.correctAnswer,
-                    onChanged: (val) => setState(() => question.correctAnswer = val),
+                  ...List.generate(4, (i) {
+                  return RadioListTile<int>( // Changed to <int>
+                    value: i, // The value is now the index
+                    groupValue: question.correctAnswerIndex, // Use the new index property
+                    onChanged: (val) {
+                      setState(() {
+                        question.correctAnswerIndex = val; // Update the index on change
+                      });
+                    },
                     title: TextFormField(
                       initialValue: question.options[i],
                       onChanged: (val) => question.options[i] = val,
                       decoration: InputDecoration(
-                        labelText: 'Option ${i+1}',
+                        labelText: 'Option ${i + 1}',
                         filled: true,
                         fillColor: Colors.grey[50],
                         border: OutlineInputBorder(
@@ -795,7 +812,7 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
                       ),
                     ),
                   );
-                 }),
+                }), 
             ],
             if (question.type == 'Subjective')
               _buildTextFormField(label: 'Answer', controller: TextEditingController(text: question.subjectiveAnswer), onChanged: (val) => question.subjectiveAnswer = val, maxLines: 3, hint: 'Provide the answer here...'),
