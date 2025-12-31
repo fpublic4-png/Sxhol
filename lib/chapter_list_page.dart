@@ -66,7 +66,8 @@ class _ChapterListPageState extends State<ChapterListPage> {
             itemCount: snapshot.data!.length,
             itemBuilder: (context, index) {
               final chapter = snapshot.data![index];
-              final chapterTitle = chapter['title'] ?? 'Unnamed Chapter';
+              final chapterData = chapter.data() as Map<String, dynamic>?; // Safely cast the data
+              final chapterName = chapterData?['name'] as String? ?? 'Unnamed Chapter'; // Use 'name' and handle null
               final chapterId = chapter.id; // Get the document ID
 
               return InkWell(
@@ -76,7 +77,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
                     MaterialPageRoute(
                       builder: (context) => ChapterDetailsPage(
                         subject: widget.subject,
-                        chapter: chapterTitle,
+                        chapter: chapterName, // Pass the correct name
                         studentClass: widget.studentClass,
                         chapterId: chapterId, // Pass the chapterId
                       ),
@@ -95,7 +96,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.green.withOpacity(0.1),
+                            color: Colors.green.withAlpha(25), // Updated for opacity
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Icon(Icons.library_books, color: Colors.green, size: 24),
@@ -106,7 +107,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                chapterTitle,
+                                chapterName, // Display the correct name
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                               ),
                               const SizedBox(height: 4),
