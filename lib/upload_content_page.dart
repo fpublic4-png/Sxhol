@@ -573,36 +573,52 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
       }
     }
   }
-  Future<void> _loadChapters(String className, String subject) async {
+  
+ Future<void> _loadChapters(String classSection, String subject) async {
     setState(() {
       _chapters = [];
       _selectedChapter = null;
     });
 
     try {
-      final classDocRef = FirebaseFirestore.instance.collection('classes').doc(className.split('-')[0]);
-      final subjectDocRef = classDocRef.collection('subjects').doc(subject);
-      final chaptersSnapshot = await subjectDocRef.collection('chapters').get();
+      final classParts = classSection.split('-');
+      final className = classParts[0].trim();
+      final sectionName = classParts.length > 1 ? classParts[1].trim() : null;
+      final subjectClean = subject.toLowerCase().trim();
 
-      if (chaptersSnapshot.docs.isNotEmpty) {
-        final chapters = chaptersSnapshot.docs.map((doc) => doc.id).toList();
-        if (mounted) {
-          setState(() {
-            _chapters = chapters;
-          });
-        }
-      } else {
-         if (mounted) {
-          setState(() {
-            _chapters = [];
-          });
+      // Query based ONLY on class, subject, and section, as you requested.
+      Query query = FirebaseFirestore.instance.collection('chapters')
+          .where('class', isEqualTo: className)
+          .where('subject', isEqualTo: subjectClean);
+
+      if (sectionName != null) {
+        query = query.where('section', isEqualTo: sectionName);
+      }
+
+      final chaptersSnapshot = await query.get();
+
+      if (mounted) {
+        final chapterNames = chaptersSnapshot.docs
+            .map((doc) => (doc.data() as Map<String, dynamic>)['name'] as String)
+            .where((name) => name.isNotEmpty)
+            .toSet()
+            .toList();
+
+        setState(() {
+          _chapters = chapterNames;
+        });
+
+        if (chapterNames.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No chapters found for this specific selection.')),
+          );
         }
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _error = 'Error loading chapters: $e';
-        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading chapters: $e')),
+        );
       }
     }
   }
