@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'chapter_details_page.dart';
+
+class ChapterListPage extends StatefulWidget {
+  final String subject;
+  final String studentClass;
+
+  const ChapterListPage({
+    super.key,
+    required this.subject,
+    required this.studentClass,
+  });
+
+  @override
+  State<ChapterListPage> createState() => _ChapterListPageState();
+}
+
+class _ChapterListPageState extends State<ChapterListPage> {
+  late Future<List<DocumentSnapshot>> _chaptersFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _chaptersFuture = _fetchChapters();
+  }
+
+  Future<List<DocumentSnapshot>> _fetchChapters() async {
+    final classParts = widget.studentClass.split('-');
+    final studentClassNumber = classParts[0];
+
+    final chaptersQuery = await FirebaseFirestore.instance
+        .collection('chapters')
+        .where('subject', isEqualTo: widget.subject.toLowerCase())
+        .where('class', isEqualTo: studentClassNumber)
+        .get();
+    return chaptersQuery.docs;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.subject, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: FutureBuilder<List<DocumentSnapshot>>(
+        future: _chaptersFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)));
+          }
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text('No chapters found for this subject.'));
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            itemCount: snapshot.data!.length,
+            itemBuilder: (context, index) {
+              final chapter = snapshot.data![index];
+              final chapterTitle = chapter['title'] ?? 'Unnamed Chapter';
+              final chapterId = chapter.id; // Get the document ID
+
+              return InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ChapterDetailsPage(
+                        subject: widget.subject,
+                        chapter: chapterTitle,
+                        studentClass: widget.studentClass,
+                        chapterId: chapterId, // Pass the chapterId
+                      ),
+                    ),
+                  );
+                },
+                child: Card(
+                  elevation: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 8.0),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.library_books, color: Colors.green, size: 24),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                chapterTitle,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Notes & questions available inside.',
+                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
