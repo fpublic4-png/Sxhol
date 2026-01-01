@@ -298,7 +298,6 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       itemCount: _allPracticeQuestions.length,
       itemBuilder: (context, index) {
         final question = _allPracticeQuestions[index];
-        // CORRECTED LOGIC: Determine type by checking for the 'options' field.
         final isObjective = question.containsKey('options') && question['options'] != null;
 
         if (isObjective) {
@@ -313,7 +312,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
   Widget _buildObjectiveQuestion(Map<String, dynamic> question, int index) {
     final questionText = question['question'] as String? ?? 'No question text';
     final options = (question['options'] as List<dynamic>?)?.map((o) => o.toString()).toList() ?? [];
-    final correctAnswerIndex = question['correctAnswerIndex'] as int?;
+    final correctAnswer = question['correctAnswer'] as String?;
     final bool isAnswerShown = _showAnswers[index] ?? false;
 
     return Card(
@@ -331,10 +330,9 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            ...List.generate(options.length, (i) {
-              final option = options[i];
-              final isCorrect = i == correctAnswerIndex;
-              final color = isAnswerShown && isCorrect ? Colors.green.withOpacity(0.2) : Colors.transparent;
+            ...options.map((option) {
+              final isCorrect = option == correctAnswer;
+              final color = isAnswerShown && isCorrect ? Colors.green.shade200 : Colors.transparent;
 
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
