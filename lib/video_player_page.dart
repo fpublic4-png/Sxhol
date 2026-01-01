@@ -51,7 +51,13 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
           if (_progress < 1.0) LinearProgressIndicator(value: _progress),
           Expanded(
             child: InAppWebView(
-              initialUrlRequest: URLRequest(url: WebUri(embedUrl)),
+              initialUrlRequest: URLRequest(
+                url: WebUri(embedUrl),
+                headers: {
+                  'Origin': 'https://www.youtube.com',
+                  'Referer': 'https://www.youtube.com/',
+                },
+              ),
               initialOptions: InAppWebViewGroupOptions(
                 crossPlatform: InAppWebViewOptions(
                   mediaPlaybackRequiresUserGesture: false,
