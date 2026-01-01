@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
-import 'dart:developer' as developer;
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 class VideoPlayerPage extends StatefulWidget {
   final String videoUrl;
@@ -13,87 +12,73 @@ class VideoPlayerPage extends StatefulWidget {
 }
 
 class _VideoPlayerPageState extends State<VideoPlayerPage> {
-  late final YoutubePlayerController _controller;
-  bool _isPlayerReady = false;
+  InAppWebViewController? _webViewController;
+  double _progress = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    final videoId = YoutubePlayer.convertUrlToId(widget.videoUrl);
+  // Helper to convert youtube.com/watch?v= or youtu.be/ URLs to embed URLs
+  String _getYouTubeEmbedUrl(String url) {
+    try {
+      final uri = Uri.parse(url);
+      String? videoId;
+      if (uri.host.contains('youtube.com')) {
+        videoId = uri.queryParameters['v'];
+      } else if (uri.host.contains('youtu.be')) {
+        videoId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
+      }
 
-    if (videoId != null) {
-      _controller = YoutubePlayerController(
-        initialVideoId: videoId,
-        flags: const YoutubePlayerFlags(
-          autoPlay: false, // We will control playback manually
-          mute: false,
-        ),
-      )..addListener(_playerListener);
-    } else {
-      // Handle invalid URL by creating a controller that won't play
-      _controller = YoutubePlayerController(initialVideoId: '');
+      if (videoId != null && videoId.isNotEmpty) {
+        // Autoplay and playsinline are important for a seamless experience
+        return 'https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1';
+      }
+    } catch (e) {
+      // Return original url if parsing fails
+      return url;
     }
-  }
-
-  void _playerListener() {
-    if (_isPlayerReady && mounted && !_controller.value.isFullScreen) {
-      developer.log(
-        'YouTube Player Error',
-        name: 'youtube_player.error',
-        error: 'Error Code: ${_controller.value.errorCode}',
-      );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('YouTube Player Error: ${_controller.value.errorCode}')),
-      );
-        }
+    // Fallback if no valid ID was found
+    return url;
   }
 
   @override
   Widget build(BuildContext context) {
-    final videoId = YoutubePlayer.convertUrlToId(widget.videoUrl);
-    if (videoId == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
-        body: const Center(child: Text('Invalid YouTube URL provided.')),
-      );
-    }
+    final embedUrl = _getYouTubeEmbedUrl(widget.videoUrl);
 
-    return YoutubePlayerBuilder(
-      player: YoutubePlayer(
-        controller: _controller,
-        showVideoProgressIndicator: true,
-        progressIndicatorColor: Colors.amber,
-        onReady: () {
-          developer.log('Player is ready.');
-          setState(() {
-            _isPlayerReady = true;
-          });
-          _controller.play(); // Start playing once the player is ready
-        },
-        onEnded: (data) {
-          developer.log('Video has ended.');
-        },
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
       ),
-      builder: (context, player) {
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(widget.title),
+      body: Column(
+        children: [
+          if (_progress < 1.0) LinearProgressIndicator(value: _progress),
+          Expanded(
+            child: InAppWebView(
+              initialUrlRequest: URLRequest(url: WebUri(embedUrl)),
+              initialOptions: InAppWebViewGroupOptions(
+                crossPlatform: InAppWebViewOptions(
+                  mediaPlaybackRequiresUserGesture: false,
+                ),
+                android: AndroidInAppWebViewOptions(
+                  useHybridComposition: true,
+                ),
+                ios: IOSInAppWebViewOptions(),
+              ),
+              onWebViewCreated: (controller) {
+                _webViewController = controller;
+              },
+              onLoadStart: (controller, url) {
+                // Handle page loading started
+              },
+              onLoadStop: (controller, url) {
+                // Handle page loading finished
+              },
+              onProgressChanged: (controller, progress) {
+                setState(() {
+                  _progress = progress / 100;
+                });
+              },
+            ),
           ),
-          body: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              player,
-            ],
-          ),
-        );
-      },
+        ],
+      ),
     );
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_playerListener);
-    _controller.dispose();
-    super.dispose();
   }
 }
