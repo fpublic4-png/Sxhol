@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:developer' as developer;
+import 'package:myapp/video_player_page.dart';
 
 class ChapterDetailsPage extends StatefulWidget {
   final String subject;
@@ -233,6 +234,9 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       itemBuilder: (context, index) {
         final doc = _lectures[index];
         final data = doc.data() as Map<String, dynamic>;
+        final title = data['title'] ?? 'No Title';
+        final videoUrl = data['videoUrl'] as String?;
+
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 8),
           elevation: 2,
@@ -242,8 +246,25 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
               backgroundColor: Theme.of(context).primaryColor.withAlpha(26),
               child: Icon(Icons.videocam_rounded, color: Theme.of(context).primaryColor),
             ),
-            title: Text(data['title'] ?? 'No Title', style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: const Text('Video player is temporarily disabled.'),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(videoUrl != null && videoUrl.isNotEmpty ? 'Tap to play video' : 'No video URL provided'),
+            onTap: () {
+              if (videoUrl != null && videoUrl.isNotEmpty) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => VideoPlayerPage(
+                      videoUrl: videoUrl,
+                      title: title,
+                    ),
+                  ),
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Video URL is not available.')),
+                );
+              }
+            },
           ),
         );
       },
