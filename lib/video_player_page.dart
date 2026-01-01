@@ -37,17 +37,15 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
 
   void _playerListener() {
     if (_isPlayerReady && mounted && !_controller.value.isFullScreen) {
-      if (_controller.value.errorCode != null) {
-        developer.log(
-          'YouTube Player Error',
-          name: 'youtube_player.error',
-          error: 'Error Code: ${_controller.value.errorCode}',
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('YouTube Player Error: ${_controller.value.errorCode}')),
-        );
-      }
-    }
+      developer.log(
+        'YouTube Player Error',
+        name: 'youtube_player.error',
+        error: 'Error Code: ${_controller.value.errorCode}',
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('YouTube Player Error: ${_controller.value.errorCode}')),
+      );
+        }
   }
 
   @override

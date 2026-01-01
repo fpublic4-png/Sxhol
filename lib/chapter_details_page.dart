@@ -57,7 +57,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
           .get();
 
       _lectures = lecturesSnapshot.docs.where((doc) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         final docSection = data['section']?.toString();
         return docSection == null || docSection.isEmpty || docSection == studentSection;
       }).toList();
@@ -70,7 +70,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
           .get();
 
       final materials = materialSnapshot.docs.where((doc) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         final docSection = data['section']?.toString();
         return docSection == null || docSection.isEmpty || docSection == studentSection;
       }).toList();
@@ -81,7 +81,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       // Consolidate all questions into a single list
       _allPracticeQuestions = [];
       for (var doc in practiceQuestionSets) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         final questions = data['questions'] as List<dynamic>? ?? [];
         for (var q in questions) {
           _allPracticeQuestions.add(q as Map<String, dynamic>);
