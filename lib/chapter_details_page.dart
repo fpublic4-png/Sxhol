@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:developer' as developer;
 import 'package:myapp/video_player_page.dart';
+import 'package:myapp/lecture_quiz_dialog.dart';
 
 class ChapterDetailsPage extends StatefulWidget {
   final String subject;
@@ -27,14 +29,34 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
   List<QueryDocumentSnapshot> _lectures = [];
   List<QueryDocumentSnapshot> _notes = [];
   List<Map<String, dynamic>> _allPracticeQuestions = [];
+  final Map<String, bool> _quizzesTaken = {};
 
-  // State for showing individual answers
   final Map<int, bool> _showAnswers = {};
 
   @override
   void initState() {
     super.initState();
     _fetchAllData();
+  }
+
+  Future<void> _prefetchQuizResults() async {
+    final prefs = await SharedPreferences.getInstance();
+    final studentId = prefs.getString('userId');
+    if (studentId == null) return;
+
+    final resultsSnapshot = await FirebaseFirestore.instance
+        .collection('student_quiz_submissions') // New collection name
+        .where('studentId', isEqualTo: studentId)
+        .where('chapter', isEqualTo: widget.chapter) // Filter by chapter for efficiency
+        .get();
+
+    for (var doc in resultsSnapshot.docs) {
+      final data = doc.data();
+      final lectureId = data['lectureId'] as String?;
+      if (lectureId != null) {
+        _quizzesTaken[lectureId] = true;
+      }
+    }
   }
 
   Future<void> _fetchAllData() async {
@@ -45,11 +67,13 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     });
 
     try {
+      // Pre-fetch quiz results at the beginning to prevent delays later.
+      await _prefetchQuizResults();
+
       final classParts = widget.studentClass.split('-');
       final studentClassNumber = classParts[0];
       final studentSection = classParts.length > 1 ? classParts[1] : null;
 
-      // Fetch lectures
       final lecturesSnapshot = await FirebaseFirestore.instance
           .collection('lectures')
           .where('chapter', isEqualTo: widget.chapter)
@@ -57,12 +81,11 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
           .get();
 
       _lectures = lecturesSnapshot.docs.where((doc) {
-        final data = doc.data();
+        final data = doc.data() as Map<String, dynamic>;
         final docSection = data['section']?.toString();
         return docSection == null || docSection.isEmpty || docSection == studentSection;
       }).toList();
 
-      // Fetch materials
       final materialSnapshot = await FirebaseFirestore.instance
           .collection('material')
           .where('chapter', isEqualTo: widget.chapter)
@@ -70,7 +93,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
           .get();
 
       final materials = materialSnapshot.docs.where((doc) {
-        final data = doc.data();
+        final data = doc.data() as Map<String, dynamic>;
         final docSection = data['section']?.toString();
         return docSection == null || docSection.isEmpty || docSection == studentSection;
       }).toList();
@@ -78,10 +101,9 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       _notes = materials.where((doc) => doc['type'] == 'Notes').toList();
       final practiceQuestionSets = materials.where((doc) => doc['type'] == 'Practice Questions').toList();
 
-      // Consolidate all questions into a single list
       _allPracticeQuestions = [];
       for (var doc in practiceQuestionSets) {
-        final data = doc.data();
+        final data = doc.data() as Map<String, dynamic>;
         final questions = data['questions'] as List<dynamic>? ?? [];
         for (var q in questions) {
           _allPracticeQuestions.add(q as Map<String, dynamic>);
@@ -108,6 +130,60 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       }
     }
   }
+
+  Future<void> _showQuizForLecture(DocumentSnapshot lectureDoc) async {
+    final lectureId = lectureDoc.id;
+    if (!mounted) return;
+
+    // Check the pre-fetched map instead of querying Firestore. This is much faster.
+    if (_quizzesTaken[lectureId] == true) {
+      developer.log('Quiz for lecture $lectureId already taken.', name: 'QuizLogic');
+      return; // Silently exit if the quiz has been taken.
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final studentId = prefs.getString('userId');
+
+    if (studentId == null) {
+      developer.log('Student ID not found. Cannot show quiz.', name: 'QuizLogic');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not identify student. Please log in again.')),
+      );
+      return;
+    }
+
+    final data = lectureDoc.data() as Map<String, dynamic>;
+    final questionsData = data['questions'] as List<dynamic>?;
+
+    if (questionsData != null && questionsData.isNotEmpty) {
+      final questions = questionsData
+          .map((q) => LectureQuestion.fromMap(q as Map<String, dynamic>))
+          .toList();
+
+      final result = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return LectureQuizDialog(
+            lectureId: lectureId,
+            studentId: studentId,
+            questions: questions,
+            chapter: widget.chapter, // Pass chapter for saving
+          );
+        },
+      );
+
+      // If quiz was submitted successfully, update the local state to prevent re-taking.
+      if (result == true) {
+        setState(() {
+          _quizzesTaken[lectureId] = true;
+        });
+      }
+    } else {
+      developer.log('No questions found in lecture data for $lectureId.', name: 'QuizLogic');
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -236,6 +312,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         final data = doc.data() as Map<String, dynamic>;
         final title = data['title'] ?? 'No Title';
         final videoUrl = data['videoUrl'] as String?;
+        final lectureId = doc.id;
+
+        final hasQuiz = (data['questions'] as List<dynamic>? ?? []).isNotEmpty;
+        final isQuizTaken = _quizzesTaken[lectureId] == true;
 
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 8),
@@ -248,6 +328,12 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
             ),
             title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text(videoUrl != null && videoUrl.isNotEmpty ? 'Tap to play video' : 'No video URL provided'),
+            trailing: hasQuiz
+                ? Icon(
+                    isQuizTaken ? Icons.check_circle : Icons.quiz,
+                    color: isQuizTaken ? Colors.green : Colors.grey,
+                  )
+                : null,
             onTap: () {
               if (videoUrl != null && videoUrl.isNotEmpty) {
                 Navigator.push(
@@ -258,7 +344,9 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                       title: title,
                     ),
                   ),
-                );
+                ).then((_) {
+                    _showQuizForLecture(doc);
+                });
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Video URL is not available.')),
