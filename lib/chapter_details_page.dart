@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:myapp/practice_questions_page.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'dart:developer' as developer;
 
 class ChapterDetailsPage extends StatefulWidget {
@@ -27,7 +25,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
 
   List<QueryDocumentSnapshot> _lectures = [];
   List<QueryDocumentSnapshot> _notes = [];
-  List<QueryDocumentSnapshot> _practiceQuestions = [];
+  List<Map<String, dynamic>> _allPracticeQuestions = [];
+
+  // State for showing individual answers
+  final Map<int, bool> _showAnswers = {};
 
   @override
   void initState() {
@@ -74,7 +75,17 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       }).toList();
 
       _notes = materials.where((doc) => doc['type'] == 'Notes').toList();
-      _practiceQuestions = materials.where((doc) => doc['type'] == 'Practice Questions').toList();
+      final practiceQuestionSets = materials.where((doc) => doc['type'] == 'Practice Questions').toList();
+
+      // Consolidate all questions into a single list
+      _allPracticeQuestions = [];
+      for (var doc in practiceQuestionSets) {
+        final data = doc.data() as Map<String, dynamic>;
+        final questions = data['questions'] as List<dynamic>? ?? [];
+        for (var q in questions) {
+          _allPracticeQuestions.add(q as Map<String, dynamic>);
+        }
+      }
 
       if (mounted) {
         setState(() {
@@ -97,7 +108,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     }
   }
 
- @override
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -140,7 +151,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         ),
       );
     }
-    
+
     return IndexedStack(
       index: _selectedTabIndex,
       children: [
@@ -172,7 +183,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         children: [
           _buildTabItem(index: 0, icon: Icons.videocam_outlined, label: 'Lectures', count: _lectures.length),
           _buildTabItem(index: 1, icon: Icons.notes_outlined, label: 'Notes', count: _notes.length),
-          _buildTabItem(index: 2, icon: Icons.question_answer_outlined, label: 'Practice', count: _practiceQuestions.length),
+          _buildTabItem(index: 2, icon: Icons.question_answer_outlined, label: 'Practice', count: _allPracticeQuestions.length),
         ],
       ),
     );
@@ -279,49 +290,129 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
   }
 
   Widget _buildPracticeQuestionsList() {
-    if (_practiceQuestions.isEmpty) {
+    if (_allPracticeQuestions.isEmpty) {
       return _buildEmptyView(Icons.quiz_outlined, 'No practice questions found for this chapter.');
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8),
-      itemCount: _practiceQuestions.length,
+      padding: const EdgeInsets.all(16.0),
+      itemCount: _allPracticeQuestions.length,
       itemBuilder: (context, index) {
-        final doc = _practiceQuestions[index];
-        final data = doc.data() as Map<String, dynamic>;
-        final questions = data['content'] as List<dynamic>? ?? [];
-        final title = data['title'] as String? ?? 'Practice Questions';
+        final question = _allPracticeQuestions[index];
+        // CORRECTED LOGIC: Determine type by checking for the 'options' field.
+        final isObjective = question.containsKey('options') && question['options'] != null;
 
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: Theme.of(context).primaryColor.withAlpha(26),
-              child: Icon(Icons.help_outline_rounded, color: Theme.of(context).primaryColor),
-            ),
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-            onTap: () {
-              if (questions.isNotEmpty) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PracticeQuestionsPage(
-                      title: title,
-                      questions: questions,
-                    ),
-                  ),
-                );
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('No questions are available for this practice set.')),
-                );
-              }
-            },
-          ),
-        );
+        if (isObjective) {
+          return _buildObjectiveQuestion(question, index);
+        } else {
+          return _buildSubjectiveQuestion(question, index);
+        }
       },
+    );
+  }
+
+  Widget _buildObjectiveQuestion(Map<String, dynamic> question, int index) {
+    final questionText = question['question'] as String? ?? 'No question text';
+    final options = (question['options'] as List<dynamic>?)?.map((o) => o.toString()).toList() ?? [];
+    final correctAnswerIndex = question['correctAnswerIndex'] as int?;
+    final bool isAnswerShown = _showAnswers[index] ?? false;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16.0),
+      elevation: 2,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Q${index + 1}: $questionText',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            ...List.generate(options.length, (i) {
+              final option = options[i];
+              final isCorrect = i == correctAnswerIndex;
+              final color = isAnswerShown && isCorrect ? Colors.green.withOpacity(0.2) : Colors.transparent;
+
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey.shade200)
+                ),
+                child: ListTile(
+                  dense: true,
+                  title: Text(option),
+                ),
+              );
+            }),
+            const SizedBox(height: 12),
+            if (!isAnswerShown)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _showAnswers[index] = true;
+                    });
+                  },
+                  child: const Text('Show Answer'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubjectiveQuestion(Map<String, dynamic> question, int index) {
+    final questionText = question['question'] as String? ?? 'No question text';
+    final answer = question['subjectiveAnswer'] as String? ?? 'No answer provided';
+    final bool isAnswerShown = _showAnswers[index] ?? false;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16.0),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Q${index + 1}: $questionText',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            if (isAnswerShown)
+              Container(
+                padding: const EdgeInsets.all(12.0),
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(answer, style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic)),
+              )
+            else
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _showAnswers[index] = true;
+                    });
+                  },
+                  child: const Text('Show Answer'),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
