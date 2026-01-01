@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:myapp/practice_questions_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:developer' as developer;
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 class ChapterDetailsPage extends StatefulWidget {
   final String subject;
@@ -29,8 +29,6 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
   List<QueryDocumentSnapshot> _notes = [];
   List<QueryDocumentSnapshot> _practiceQuestions = [];
 
-  String get studentClassNumber => widget.studentClass.split('-')[0];
-
   @override
   void initState() {
     super.initState();
@@ -45,36 +43,41 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     });
 
     try {
-      // 1. Fetch all lectures for the chapter using the chapter name
+      final classParts = widget.studentClass.split('-');
+      final studentClassNumber = classParts[0];
+      final studentSection = classParts.length > 1 ? classParts[1] : null;
+
+      // Fetch lectures
       final lecturesSnapshot = await FirebaseFirestore.instance
           .collection('lectures')
           .where('chapter', isEqualTo: widget.chapter)
+          .where('class', isEqualTo: studentClassNumber)
           .get();
 
-      // 2. Filter lectures on the client-side
-      final lectures = lecturesSnapshot.docs
-          .where((doc) => doc['class'] == studentClassNumber)
-          .toList();
+      _lectures = lecturesSnapshot.docs.where((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        final docSection = data['section']?.toString();
+        return docSection == null || docSection.isEmpty || docSection == studentSection;
+      }).toList();
 
-      // 3. Fetch all study materials for the chapter using the chapter name
-      final studyMaterialSnapshot = await FirebaseFirestore.instance
-          .collection('study_material')
+      // Fetch materials
+      final materialSnapshot = await FirebaseFirestore.instance
+          .collection('material')
           .where('chapter', isEqualTo: widget.chapter)
+          .where('class', isEqualTo: studentClassNumber)
           .get();
 
-      // 4. Filter materials on the client-side
-      final notes = studyMaterialSnapshot.docs
-          .where((doc) => doc['type'] == 'notes' && doc['class'] == studentClassNumber)
-          .toList();
-      final practiceQuestions = studyMaterialSnapshot.docs
-          .where((doc) => doc['type'] == 'practice question' && doc['class'] == studentClassNumber)
-          .toList();
+      final materials = materialSnapshot.docs.where((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        final docSection = data['section']?.toString();
+        return docSection == null || docSection.isEmpty || docSection == studentSection;
+      }).toList();
+
+      _notes = materials.where((doc) => doc['type'] == 'Notes').toList();
+      _practiceQuestions = materials.where((doc) => doc['type'] == 'Practice Questions').toList();
 
       if (mounted) {
         setState(() {
-          _lectures = lectures;
-          _notes = notes;
-          _practiceQuestions = practiceQuestions;
           _isLoading = false;
         });
       }
@@ -94,7 +97,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     }
   }
 
-  @override
+ @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -157,7 +160,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withAlpha(51), // withOpacity(0.2)
+            color: Colors.grey.withAlpha(51),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 3),
@@ -187,7 +190,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? Theme.of(context).primaryColor.withAlpha(26) : Colors.transparent, // withOpacity(0.1)
+            color: isSelected ? Theme.of(context).primaryColor.withAlpha(26) : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -219,23 +222,18 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       itemBuilder: (context, index) {
         final doc = _lectures[index];
         final data = doc.data() as Map<String, dynamic>;
-        final videoUrl = data['videoUrl'] as String?;
-
-        if (videoUrl == null || videoUrl.isEmpty) {
-          return Card(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: ListTile(
-                title: Text(data['title'] ?? 'No Title'),
-                subtitle: const Text('Video is not available for this lecture.'),
-                leading: const Icon(Icons.error_outline, color: Colors.red),
-              ));
-        }
-
-        return LecturePlayerCard(
-          title: data['title'] ?? 'No Title',
-          videoUrl: videoUrl,
+        return Card(
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Theme.of(context).primaryColor.withAlpha(26),
+              child: Icon(Icons.videocam_rounded, color: Theme.of(context).primaryColor),
+            ),
+            title: Text(data['title'] ?? 'No Title', style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: const Text('Video player is temporarily disabled.'),
+          ),
         );
       },
     );
@@ -246,35 +244,34 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       return _buildEmptyView(Icons.description_outlined, 'No notes found for this chapter.');
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       itemCount: _notes.length,
       itemBuilder: (context, index) {
         final doc = _notes[index];
         final data = doc.data() as Map<String, dynamic>;
+        final title = data['title'] as String? ?? 'No Title';
+        final content = data['content'] as String? ?? 'No content available.';
+
         return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          margin: const EdgeInsets.only(bottom: 12.0),
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          child: ListTile(
+          child: ExpansionTile(
             leading: CircleAvatar(
-              backgroundColor: Theme.of(context).primaryColor.withAlpha(26), // withOpacity(0.1)
-              child: Icon(Icons.picture_as_pdf_rounded, color: Theme.of(context).primaryColor),
+              backgroundColor: Theme.of(context).primaryColor.withAlpha(26),
+              child: Icon(Icons.notes_rounded, color: Theme.of(context).primaryColor),
             ),
-            title: Text(data['title'] ?? 'No Title', style: const TextStyle(fontWeight: FontWeight.bold)),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-            onTap: () async {
-              final url = data['content'];
-               if (url != null) {
-                  final uri = Uri.parse(url);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri);
-                  } else {
-                     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open notes')));
-                  }
-              } else {
-                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open notes')));
-              }
-            },
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text(
+                  content,
+                  textAlign: TextAlign.left,
+                  style: const TextStyle(fontSize: 16, height: 1.5),
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -291,28 +288,35 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       itemBuilder: (context, index) {
         final doc = _practiceQuestions[index];
         final data = doc.data() as Map<String, dynamic>;
+        final questions = data['content'] as List<dynamic>? ?? [];
+        final title = data['title'] as String? ?? 'Practice Questions';
+
         return Card(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           child: ListTile(
             leading: CircleAvatar(
-              backgroundColor: Theme.of(context).primaryColor.withAlpha(26), // withOpacity(0.1)
+              backgroundColor: Theme.of(context).primaryColor.withAlpha(26),
               child: Icon(Icons.help_outline_rounded, color: Theme.of(context).primaryColor),
             ),
-            title: Text(data['title'] ?? 'No Question', style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-            onTap: () async {
-              final url = data['content'];
-               if (url != null) {
-                  final uri = Uri.parse(url);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri);
-                  } else {
-                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open practice questions')));
-                  }
+            onTap: () {
+              if (questions.isNotEmpty) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PracticeQuestionsPage(
+                      title: title,
+                      questions: questions,
+                    ),
+                  ),
+                );
               } else {
-                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open practice questions')));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('No questions are available for this practice set.')),
+                );
               }
             },
           ),
@@ -329,97 +333,6 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
           Icon(icon, size: 80, color: Colors.grey[300]),
           const SizedBox(height: 16),
           Text(message, style: TextStyle(color: Colors.grey[500], fontSize: 16)),
-        ],
-      ),
-    );
-  }
-}
-
-class LecturePlayerCard extends StatefulWidget {
-  final String title;
-  final String videoUrl;
-
-  const LecturePlayerCard({
-    super.key,
-    required this.title,
-    required this.videoUrl,
-  });
-
-  @override
-  State<LecturePlayerCard> createState() => _LecturePlayerCardState();
-}
-
-class _LecturePlayerCardState extends State<LecturePlayerCard> {
-  late final YoutubePlayerController _controller;
-  bool _isValidPlayer = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final videoId = YoutubePlayer.convertUrlToId(widget.videoUrl);
-    if (videoId != null) {
-      _controller = YoutubePlayerController(
-        initialVideoId: videoId,
-        flags: const YoutubePlayerFlags(
-          autoPlay: false,
-          mute: false,
-          captionLanguage: 'en',
-        ),
-      );
-      _isValidPlayer = true;
-    }
-  }
-
-  @override
-  void dispose() {
-    if (_isValidPlayer) {
-      _controller.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_isValidPlayer) {
-      return Card(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: ListTile(
-          title: Text(widget.title),
-          subtitle: const Text('Invalid video link provided.'),
-          leading: const Icon(Icons.error_outline, color: Colors.red),
-        ),
-      );
-    }
-    
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          YoutubePlayer(
-            controller: _controller,
-            showVideoProgressIndicator: true,
-            progressIndicatorColor: Theme.of(context).primaryColor,
-            progressColors: ProgressBarColors(
-              playedColor: Theme.of(context).primaryColor,
-              handleColor: Theme.of(context).primaryColor,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Text(
-              widget.title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-              ),
-            ),
-          ),
         ],
       ),
     );
