@@ -92,7 +92,15 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
       );
 
       if (mounted) {
-        Navigator.pop(context, true); // Pop with success
+        // Pop the dialog
+        Navigator.pop(context, true);
+        // Show a SnackBar with the score
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Quiz submitted! You got $score out of ${widget.questions.length} correct.'),
+            backgroundColor: Colors.green,
+          ),
+        );
       }
     } catch (e, s) {
       developer.log(
@@ -150,6 +158,10 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
         ),
       ),
       actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false), // Return false on attempt later
+          child: const Text('Attempt Later'),
+        ),
         if (_currentPage > 0)
           TextButton(
             onPressed: () {
