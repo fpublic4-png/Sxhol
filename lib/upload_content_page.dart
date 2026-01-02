@@ -38,7 +38,13 @@ class _UploadContentPageState extends State<UploadContentPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F4F8),
       appBar: AppBar(
-        title: const Text('Upload Content', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00695C))),
+        title: const Text(
+          'Upload Content',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF00695C),
+          ),
+        ),
         backgroundColor: Colors.white,
         elevation: 1,
       ),
@@ -130,7 +136,6 @@ class _TabButton extends StatelessWidget {
   }
 }
 
-
 // --- Upload Lectures Screen ---
 
 class UploadLecturesScreen extends StatefulWidget {
@@ -188,11 +193,16 @@ class _UploadLecturesScreenState extends State<UploadLecturesScreen> {
         });
         return;
       }
-      
-      final teacherQuery = await FirebaseFirestore.instance.collection('teachers').where('teacherId', isEqualTo: teacherId).get();
+
+      final teacherQuery = await FirebaseFirestore.instance
+          .collection('teachers')
+          .where('teacherId', isEqualTo: teacherId)
+          .get();
       if (teacherQuery.docs.isNotEmpty) {
         final teacherData = teacherQuery.docs.first.data();
-        final List<String> subjects = teacherData['subjects'] != null ? List<String>.from(teacherData['subjects']) : [];
+        final List<String> subjects = teacherData['subjects'] != null
+            ? List<String>.from(teacherData['subjects'])
+            : [];
         final List<String> classSections = [];
         if (teacherData['classes_taught'] is Map) {
           (teacherData['classes_taught'] as Map).forEach((className, sections) {
@@ -212,7 +222,8 @@ class _UploadLecturesScreenState extends State<UploadLecturesScreen> {
         }
       } else {
         setState(() {
-          _error = 'Error: Teacher document not found for teacherId: $teacherId';
+          _error =
+              'Error: Teacher document not found for teacherId: $teacherId';
         });
       }
     } catch (e) {
@@ -230,7 +241,7 @@ class _UploadLecturesScreenState extends State<UploadLecturesScreen> {
     }
   }
 
-Future<void> _loadChapters(String classSection, String subject) async {
+  Future<void> _loadChapters(String classSection, String subject) async {
     setState(() {
       _chapters = [];
       _selectedChapter = null;
@@ -243,7 +254,8 @@ Future<void> _loadChapters(String classSection, String subject) async {
       final subjectClean = subject.toLowerCase().trim();
 
       // Query based ONLY on class, subject, and section, as you requested.
-      Query query = FirebaseFirestore.instance.collection('chapters')
+      Query query = FirebaseFirestore.instance
+          .collection('chapters')
           .where('class', isEqualTo: className)
           .where('subject', isEqualTo: subjectClean);
 
@@ -255,7 +267,9 @@ Future<void> _loadChapters(String classSection, String subject) async {
 
       if (mounted) {
         final chapterNames = chaptersSnapshot.docs
-            .map((doc) => (doc.data() as Map<String, dynamic>)['name'] as String)
+            .map(
+              (doc) => (doc.data() as Map<String, dynamic>)['name'] as String,
+            )
             .where((name) => name.isNotEmpty)
             .toSet()
             .toList();
@@ -265,16 +279,18 @@ Future<void> _loadChapters(String classSection, String subject) async {
         });
 
         if (chapterNames.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No chapters found for this specific selection.')),
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No chapters found for this specific selection.'),
+            ),
           );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading chapters: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error loading chapters: $e')));
       }
     }
   }
@@ -319,7 +335,9 @@ Future<void> _loadChapters(String classSection, String subject) async {
         ],
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lecture uploaded successfully')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lecture uploaded successfully')),
+      );
       _formKey.currentState!.reset();
     }
   }
@@ -329,22 +347,22 @@ Future<void> _loadChapters(String classSection, String subject) async {
     return _isLoading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(color: Colors.red, fontSize: 16),
-                  ),
-                ),
-              )
-            : Column(
-      children: [
-        _buildLectureForm(),
-        const SizedBox(height: 20),
-        _buildLectureHistory(),
-      ],
-    );
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: Colors.red, fontSize: 16),
+              ),
+            ),
+          )
+        : Column(
+            children: [
+              _buildLectureForm(),
+              const SizedBox(height: 20),
+              _buildLectureHistory(),
+            ],
+          );
   }
 
   Widget _buildLectureForm() {
@@ -358,83 +376,173 @@ Future<void> _loadChapters(String classSection, String subject) async {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Upload New Lecture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF004D40))),
+              const Text(
+                'Upload New Lecture',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF004D40),
+                ),
+              ),
               const SizedBox(height: 4),
-              const Text('Provide a YouTube link and details for your lecture.', style: TextStyle(color: Colors.grey)),
+              const Text(
+                'Provide a YouTube link and details for your lecture.',
+                style: TextStyle(color: Colors.grey),
+              ),
               const SizedBox(height: 20),
-              _buildTextFormField(label: 'Lecture Title', hint: 'e.g., Introduction to Algebra', controller: _titleController),
-              _buildTextFormField(label: 'Description', hint: 'Briefly describe the lecture content...', controller: _descriptionController, maxLines: 3),
-              _buildTextFormField(label: 'YouTube Video URL', hint: 'https://youtube.com/watch?v=...', controller: _videoUrlController),
-              _buildDropdown(label: 'Class & Section', hint: 'Select a class', value: _selectedClassSection, items: _classSections, onChanged: (val) {
-                 setState(() {
-                        _selectedClassSection = val;
-                        _selectedSubject = null;
-                        _chapters = [];
-                        _selectedChapter = null;
-                      });
-              }),
-              _buildDropdown(label: 'Subject', hint: 'Select Subject', value: _selectedSubject, items: _subjects, onChanged: (val) {
-                 setState(() {
-                        _selectedSubject = val;
-                        if (_selectedClassSection != null) {
-                          _loadChapters(_selectedClassSection!, val!);
-                        }
-                      });
-              }),
-              _buildDropdown(label: 'Chapter', hint: 'Select Chapter', value: _selectedChapter, items: _chapters, onChanged: (val) => setState(() => _selectedChapter = val)),
+              _buildTextFormField(
+                label: 'Lecture Title',
+                hint: 'e.g., Introduction to Algebra',
+                controller: _titleController,
+              ),
+              _buildTextFormField(
+                label: 'Description',
+                hint: 'Briefly describe the lecture content...',
+                controller: _descriptionController,
+                maxLines: 3,
+              ),
+              _buildTextFormField(
+                label: 'YouTube Video URL',
+                hint: 'https://youtube.com/watch?v=...',
+                controller: _videoUrlController,
+              ),
+              _buildDropdown(
+                label: 'Class & Section',
+                hint: 'Select a class',
+                value: _selectedClassSection,
+                items: _classSections,
+                onChanged: (val) {
+                  setState(() {
+                    _selectedClassSection = val;
+                    _selectedSubject = null;
+                    _chapters = [];
+                    _selectedChapter = null;
+                  });
+                },
+              ),
+              _buildDropdown(
+                label: 'Subject',
+                hint: 'Select Subject',
+                value: _selectedSubject,
+                items: _subjects,
+                onChanged: (val) {
+                  setState(() {
+                    _selectedSubject = val;
+                    if (_selectedClassSection != null) {
+                      _loadChapters(_selectedClassSection!, val!);
+                    }
+                  });
+                },
+              ),
+              _buildDropdown(
+                label: 'Chapter',
+                hint: 'Select Chapter',
+                value: _selectedChapter,
+                items: _chapters,
+                onChanged: (val) => setState(() => _selectedChapter = val),
+              ),
               const SizedBox(height: 20),
-               const Text('Objective Questions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  _buildQuestionForm(1, _question1Controller, _q1Option1Controller, _q1Option2Controller, _q1Option3Controller, _q1Option4Controller, _q1CorrectOption, (value) => setState(() => _q1CorrectOption = value)),
-                  _buildQuestionForm(2, _question2Controller, _q2Option1Controller, _q2Option2Controller, _q2Option3Controller, _q2Option4Controller, _q2CorrectOption, (value) => setState(() => _q2CorrectOption = value)),
+              const Text(
+                'Objective Questions',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              _buildQuestionForm(
+                1,
+                _question1Controller,
+                _q1Option1Controller,
+                _q1Option2Controller,
+                _q1Option3Controller,
+                _q1Option4Controller,
+                _q1CorrectOption,
+                (value) => setState(() => _q1CorrectOption = value),
+              ),
+              _buildQuestionForm(
+                2,
+                _question2Controller,
+                _q2Option1Controller,
+                _q2Option2Controller,
+                _q2Option3Controller,
+                _q2Option4Controller,
+                _q2CorrectOption,
+                (value) => setState(() => _q2CorrectOption = value),
+              ),
               const SizedBox(height: 20),
-              _buildUploadButton(text: 'Upload Lecture', icon: Icons.upload, onPressed: _uploadLecture),
+              _buildUploadButton(
+                text: 'Upload Lecture',
+                icon: Icons.upload,
+                onPressed: _uploadLecture,
+              ),
             ],
           ),
         ),
       ),
     );
   }
-   Widget _buildQuestionForm(int questionNumber, TextEditingController questionController, TextEditingController option1Controller, TextEditingController option2Controller, TextEditingController option3Controller, TextEditingController option4Controller, int? correctOption, ValueChanged<int?> onCorrectOptionChanged) {
+
+  Widget _buildQuestionForm(
+    int questionNumber,
+    TextEditingController questionController,
+    TextEditingController option1Controller,
+    TextEditingController option2Controller,
+    TextEditingController option3Controller,
+    TextEditingController option4Controller,
+    int? correctOption,
+    ValueChanged<int?> onCorrectOptionChanged,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Question $questionNumber', style: const TextStyle(fontWeight: FontWeight.bold)),
-            _buildTextFormField(label: 'Question', controller: questionController, hint: 'Type the question text here...'),
-            const SizedBox(height: 10),
-            const Text('Options & Correct Answer', style: TextStyle(fontWeight: FontWeight.bold)),
-             ...List.generate(4, (index) {
-                return RadioListTile<int>(
-                  value: index + 1,
-                  groupValue: correctOption,
-                  onChanged: onCorrectOptionChanged,
-                  title: TextFormField(
-                    controller: [option1Controller, option2Controller, option3Controller, option4Controller][index],
-                     decoration: InputDecoration(
-                        labelText: 'Option ${index+1}',
-                        filled: true,
-                        fillColor: Colors.grey[50],
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                      ),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Question $questionNumber',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          _buildTextFormField(
+            label: 'Question',
+            controller: questionController,
+            hint: 'Type the question text here...',
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Options & Correct Answer',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          ...List.generate(4, (index) {
+            return RadioListTile<int>(
+              value: index + 1,
+              groupValue: correctOption,
+              onChanged: onCorrectOptionChanged,
+              title: TextFormField(
+                controller: [
+                  option1Controller,
+                  option2Controller,
+                  option3Controller,
+                  option4Controller,
+                ][index],
+                decoration: InputDecoration(
+                  labelText: 'Option ${index + 1}',
+                  filled: true,
+                  fillColor: Colors.grey[50],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
                   ),
-                );
-              }),
-          ],
-        ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 
-
   Widget _buildLectureHistory() {
-     return Card(
+    return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
@@ -442,19 +550,40 @@ Future<void> _loadChapters(String classSection, String subject) async {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Lecture History', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF004D40))),
+            const Text(
+              'Lecture History',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF004D40),
+              ),
+            ),
             const SizedBox(height: 10),
-             if (_teacherId == null)
-              const Center(child: Text('Login to see your history.', style: TextStyle(color: Colors.grey)))
+            if (_teacherId == null)
+              const Center(
+                child: Text(
+                  'Login to see your history.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              )
             else
               StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance.collection('lectures').where('teacherId', isEqualTo: _teacherId).orderBy('createdAt', descending: true).snapshots(),
+                stream: FirebaseFirestore.instance
+                    .collection('lectures')
+                    .where('teacherId', isEqualTo: _teacherId)
+                    .orderBy('createdAt', descending: true)
+                    .snapshots(),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     return Text('Error: ${snapshot.error}');
                   }
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                    return const Center(child: Text('No lectures uploaded yet.', style: TextStyle(color: Colors.grey)));
+                    return const Center(
+                      child: Text(
+                        'No lectures uploaded yet.',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    );
                   }
                   final lectures = snapshot.data!.docs;
                   return ListView.builder(
@@ -465,7 +594,9 @@ Future<void> _loadChapters(String classSection, String subject) async {
                       final lecture = lectures[index];
                       return ListTile(
                         title: Text(lecture['title']),
-                        subtitle: Text('${lecture['class']}-${lecture['section']} | ${lecture['subject']}'),
+                        subtitle: Text(
+                          '${lecture['class']}-${lecture['section']} | ${lecture['subject']}',
+                        ),
                         onTap: () async {
                           final url = lecture['videoUrl'];
                           if (await canLaunch(url)) {
@@ -520,7 +651,7 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
     _loadTeacherData();
   }
 
- Future<void> _loadTeacherData() async {
+  Future<void> _loadTeacherData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final teacherId = prefs.getString('teacherId');
@@ -532,11 +663,16 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         });
         return;
       }
-      
-      final teacherQuery = await FirebaseFirestore.instance.collection('teachers').where('teacherId', isEqualTo: teacherId).get();
+
+      final teacherQuery = await FirebaseFirestore.instance
+          .collection('teachers')
+          .where('teacherId', isEqualTo: teacherId)
+          .get();
       if (teacherQuery.docs.isNotEmpty) {
         final teacherData = teacherQuery.docs.first.data();
-        final List<String> subjects = teacherData['subjects'] != null ? List<String>.from(teacherData['subjects']) : [];
+        final List<String> subjects = teacherData['subjects'] != null
+            ? List<String>.from(teacherData['subjects'])
+            : [];
         final List<String> classSections = [];
         if (teacherData['classes_taught'] is Map) {
           (teacherData['classes_taught'] as Map).forEach((className, sections) {
@@ -556,7 +692,8 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         }
       } else {
         setState(() {
-          _error = 'Error: Teacher document not found for teacherId: $teacherId';
+          _error =
+              'Error: Teacher document not found for teacherId: $teacherId';
         });
       }
     } catch (e) {
@@ -573,8 +710,8 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
       }
     }
   }
-  
- Future<void> _loadChapters(String classSection, String subject) async {
+
+  Future<void> _loadChapters(String classSection, String subject) async {
     setState(() {
       _chapters = [];
       _selectedChapter = null;
@@ -587,7 +724,8 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
       final subjectClean = subject.toLowerCase().trim();
 
       // Query based ONLY on class, subject, and section, as you requested.
-      Query query = FirebaseFirestore.instance.collection('chapters')
+      Query query = FirebaseFirestore.instance
+          .collection('chapters')
           .where('class', isEqualTo: className)
           .where('subject', isEqualTo: subjectClean);
 
@@ -599,7 +737,9 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
 
       if (mounted) {
         final chapterNames = chaptersSnapshot.docs
-            .map((doc) => (doc.data() as Map<String, dynamic>)['name'] as String)
+            .map(
+              (doc) => (doc.data() as Map<String, dynamic>)['name'] as String,
+            )
             .where((name) => name.isNotEmpty)
             .toSet()
             .toList();
@@ -609,16 +749,18 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         });
 
         if (chapterNames.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No chapters found for this specific selection.')),
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No chapters found for this specific selection.'),
+            ),
           );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading chapters: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error loading chapters: $e')));
       }
     }
   }
@@ -671,37 +813,39 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
 
       await FirebaseFirestore.instance.collection('material').add(materialData);
 
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Material uploaded successfully')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Material uploaded successfully')),
+      );
       _formKey.currentState!.reset();
       setState(() {
         _questions = [];
       });
     }
   }
-  
+
   @override
   Widget build(BuildContext context) {
-     return _isLoading
+    return _isLoading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(color: Colors.red, fontSize: 16),
-                  ),
-                ),
-              )
-            : Column(
-      children: [
-        _buildMaterialForm(),
-        const SizedBox(height: 20),
-        _buildMaterialHistory(),
-      ],
-    );
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: Colors.red, fontSize: 16),
+              ),
+            ),
+          )
+        : Column(
+            children: [
+              _buildMaterialForm(),
+              const SizedBox(height: 20),
+              _buildMaterialHistory(),
+            ],
+          );
   }
-  
+
   Widget _buildMaterialForm() {
     return Card(
       elevation: 2,
@@ -713,54 +857,104 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Upload New Material', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF004D40))),
+              const Text(
+                'Upload New Material',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF004D40),
+                ),
+              ),
               const SizedBox(height: 4),
-              const Text('Upload notes or practice questions for your students.', style: TextStyle(color: Colors.grey)),
+              const Text(
+                'Upload notes or practice questions for your students.',
+                style: TextStyle(color: Colors.grey),
+              ),
               const SizedBox(height: 20),
-              _buildTextFormField(label: 'Material Title', hint: 'e.g., Chapter 5 Notes', controller: _titleController),
-              _buildDropdown(label: 'Material Type', hint: 'Select Type', value: _materialType, items: ['Notes', 'Practice Questions'], onChanged: (val) => setState(() => _materialType = val!)),
-              _buildDropdown(label: 'Class & Section', hint: 'Select a class', value: _selectedClassSection, items: _classSections, onChanged: (val) {
-                 setState(() {
-                        _selectedClassSection = val;
-                        _selectedSubject = null;
-                        _chapters = [];
-                        _selectedChapter = null;
-                      });
-              }),
-              _buildDropdown(label: 'Subject', hint: 'Select Subject', value: _selectedSubject, items: _subjects, onChanged: (val) {
-                 setState(() {
-                        _selectedSubject = val;
-                        if (_selectedClassSection != null) {
-                          _loadChapters(_selectedClassSection!, val!);
-                        }
-                      });
-              }),
-              _buildDropdown(label: 'Chapter', hint: 'Select Chapter', value: _selectedChapter, items: _chapters, onChanged: (val) => setState(() => _selectedChapter = val)),
+              _buildTextFormField(
+                label: 'Material Title',
+                hint: 'e.g., Chapter 5 Notes',
+                controller: _titleController,
+              ),
+              _buildDropdown(
+                label: 'Material Type',
+                hint: 'Select Type',
+                value: _materialType,
+                items: ['Notes', 'Practice Questions'],
+                onChanged: (val) => setState(() => _materialType = val!),
+              ),
+              _buildDropdown(
+                label: 'Class & Section',
+                hint: 'Select a class',
+                value: _selectedClassSection,
+                items: _classSections,
+                onChanged: (val) {
+                  setState(() {
+                    _selectedClassSection = val;
+                    _selectedSubject = null;
+                    _chapters = [];
+                    _selectedChapter = null;
+                  });
+                },
+              ),
+              _buildDropdown(
+                label: 'Subject',
+                hint: 'Select Subject',
+                value: _selectedSubject,
+                items: _subjects,
+                onChanged: (val) {
+                  setState(() {
+                    _selectedSubject = val;
+                    if (_selectedClassSection != null) {
+                      _loadChapters(_selectedClassSection!, val!);
+                    }
+                  });
+                },
+              ),
+              _buildDropdown(
+                label: 'Chapter',
+                hint: 'Select Chapter',
+                value: _selectedChapter,
+                items: _chapters,
+                onChanged: (val) => setState(() => _selectedChapter = val),
+              ),
               if (_materialType == 'Notes')
-                _buildTextFormField(label: 'Notes Content', hint: 'Type your notes here...', controller: _notesController, maxLines: 5),
+                _buildTextFormField(
+                  label: 'Notes Content',
+                  hint: 'Type your notes here...',
+                  controller: _notesController,
+                  maxLines: 5,
+                ),
               if (_materialType == 'Practice Questions') ...[
                 const SizedBox(height: 20),
-                const Text('Questions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                 ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _questions.length,
-                      itemBuilder: (context, index) {
-                        return _buildPracticeQuestionForm(index, _questions[index]);
-                      },
-                    ),
-                 ElevatedButton.icon(
-                      onPressed: _addQuestion,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Question to Set'),
-                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: Colors.teal,
-                      ),
-                    ),
+                const Text(
+                  'Questions',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _questions.length,
+                  itemBuilder: (context, index) {
+                    return _buildPracticeQuestionForm(index, _questions[index]);
+                  },
+                ),
+                ElevatedButton.icon(
+                  onPressed: _addQuestion,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Question to Set'),
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.teal,
+                  ),
+                ),
               ],
               const SizedBox(height: 20),
-              _buildUploadButton(text: 'Upload Material', icon: Icons.upload_file, onPressed: _uploadMaterial),
+              _buildUploadButton(
+                text: 'Upload Material',
+                icon: Icons.upload_file,
+                onPressed: _uploadMaterial,
+              ),
             ],
           ),
         ),
@@ -778,44 +972,72 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Question ${index + 1}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-             _buildTextFormField(label: 'Question', controller: TextEditingController(text: question.question), onChanged: (val) => question.question = val, hint: 'Type the question text here...'),
-            _buildDropdown(label: 'Question Type', value: question.type, items: ['Objective', 'Subjective'], onChanged: (val) => setState(() => question.type = val!), hint: 'Select Type'),
+            Text(
+              'Question ${index + 1}',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            _buildTextFormField(
+              label: 'Question',
+              controller: TextEditingController(text: question.question),
+              onChanged: (val) => question.question = val,
+              hint: 'Type the question text here...',
+            ),
+            _buildDropdown(
+              label: 'Question Type',
+              value: question.type,
+              items: ['Objective', 'Subjective'],
+              onChanged: (val) => setState(() => question.type = val!),
+              hint: 'Select Type',
+            ),
 
             if (question.type == 'Objective') ...[
-                const SizedBox(height: 10),
-                const Text('Options & Correct Answer', style: TextStyle(fontWeight: FontWeight.bold)),
-                  ...List.generate(4, (i) {
-                  return RadioListTile<int>( // Changed to <int>
-                    value: i, // The value is now the index
-                    groupValue: question.correctAnswerIndex, // Use the new index property
-                    onChanged: (val) {
-                      setState(() {
-                        question.correctAnswerIndex = val; // Update the index on change
-                      });
-                    },
-                    title: TextFormField(
-                      initialValue: question.options[i],
-                      onChanged: (val) => question.options[i] = val,
-                      decoration: InputDecoration(
-                        labelText: 'Option ${i + 1}',
-                        filled: true,
-                        fillColor: Colors.grey[50],
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
+              const SizedBox(height: 10),
+              const Text(
+                'Options & Correct Answer',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              ...List.generate(4, (i) {
+                return RadioListTile<int>(
+                  // Changed to <int>
+                  value: i, // The value is now the index
+                  groupValue:
+                      question.correctAnswerIndex, // Use the new index property
+                  onChanged: (val) {
+                    setState(() {
+                      question.correctAnswerIndex =
+                          val; // Update the index on change
+                    });
+                  },
+                  title: TextFormField(
+                    initialValue: question.options[i],
+                    onChanged: (val) => question.options[i] = val,
+                    decoration: InputDecoration(
+                      labelText: 'Option ${i + 1}',
+                      filled: true,
+                      fillColor: Colors.grey[50],
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
                       ),
                     ),
-                  );
-                }), 
+                  ),
+                );
+              }),
             ],
             if (question.type == 'Subjective')
-              _buildTextFormField(label: 'Answer', controller: TextEditingController(text: question.subjectiveAnswer), onChanged: (val) => question.subjectiveAnswer = val, maxLines: 3, hint: 'Provide the answer here...'),
+              _buildTextFormField(
+                label: 'Answer',
+                controller: TextEditingController(
+                  text: question.subjectiveAnswer,
+                ),
+                onChanged: (val) => question.subjectiveAnswer = val,
+                maxLines: 3,
+                hint: 'Provide the answer here...',
+              ),
           ],
         ),
       ),
@@ -823,7 +1045,7 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
   }
 
   Widget _buildMaterialHistory() {
-     return Card(
+    return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
@@ -831,19 +1053,40 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Material History', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF004D40))),
+            const Text(
+              'Material History',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF004D40),
+              ),
+            ),
             const SizedBox(height: 10),
             if (_teacherId == null)
-              const Center(child: Text('Login to see your history.', style: TextStyle(color: Colors.grey)))
+              const Center(
+                child: Text(
+                  'Login to see your history.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              )
             else
               StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance.collection('material').where('teacherId', isEqualTo: _teacherId).orderBy('createdAt', descending: true).snapshots(),
+                stream: FirebaseFirestore.instance
+                    .collection('material')
+                    .where('teacherId', isEqualTo: _teacherId)
+                    .orderBy('createdAt', descending: true)
+                    .snapshots(),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     return Text('Error: ${snapshot.error}');
                   }
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                    return const Center(child: Text('No materials uploaded yet.', style: TextStyle(color: Colors.grey)));
+                    return const Center(
+                      child: Text(
+                        'No materials uploaded yet.',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    );
                   }
                   final materials = snapshot.data!.docs;
                   return ListView.builder(
@@ -854,7 +1097,9 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
                       final material = materials[index];
                       return ListTile(
                         title: Text(material['title']),
-                        subtitle: Text('${material['class']}-${material['section']} | ${material['subject']} | ${material['type']}'),
+                        subtitle: Text(
+                          '${material['class']}-${material['section']} | ${material['subject']} | ${material['type']}',
+                        ),
                       );
                     },
                   );
@@ -881,7 +1126,13 @@ Widget _buildTextFormField({
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black54,
+          ),
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -918,12 +1169,20 @@ Widget _buildDropdown({
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.black54,
+          ),
+        ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: value,
           hint: Text(hint),
-          items: items.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
+          items: items
+              .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+              .toList(),
           onChanged: onChanged,
           decoration: InputDecoration(
             filled: true,
@@ -932,12 +1191,14 @@ Widget _buildDropdown({
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: Colors.grey.shade300),
             ),
-             enabledBorder: OutlineInputBorder(
+            enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: Colors.grey.shade300),
             ),
           ),
-          validator: (value) => value == null && items.isNotEmpty ? 'Please select an option' : null,
+          validator: (value) => value == null && items.isNotEmpty
+              ? 'Please select an option'
+              : null,
         ),
       ],
     ),
@@ -956,12 +1217,10 @@ Widget _buildUploadButton({
       icon: Icon(icon, size: 18),
       label: Text(text),
       style: ElevatedButton.styleFrom(
-        foregroundColor: Colors.white, 
+        foregroundColor: Colors.white,
         backgroundColor: Colors.teal.shade700,
         padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         elevation: 2,
       ),
     ),

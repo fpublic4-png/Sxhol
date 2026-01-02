@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:percent_indicator/percent_indicator.dart';
 import 'dart:developer' as developer;
 import 'student_profile_page.dart';
 import 'notifications_popup.dart';
 import 'tests_page.dart';
 import 'ai_doubt_screen.dart';
 import 'student_pyqs_page.dart';
-import 'study_material_page.dart'; // Import the new Study Material page
+import 'study_material_page.dart';
+import 'attendance_report_card.dart';
+import 'lectures_report_card.dart'; // Import the new card
 
 class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
@@ -20,51 +21,72 @@ class StudentDashboard extends StatefulWidget {
 class _StudentDashboardState extends State<StudentDashboard> {
   int _selectedIndex = 0;
   String? _studentName;
+  String? _studentDocumentId;
   bool _hasUnreadNotifications = false;
   bool _hasUnreadTests = false;
 
   @override
   void initState() {
     super.initState();
-    _fetchStudentName();
+    _fetchStudentData();
     _checkUnreadNotifications();
     _checkUnreadTests();
   }
 
-  Future<void> _fetchStudentName() async {
-    try {
+  Future<void> _fetchStudentData() async {
+    // ... (existing code, no changes needed here)
+        try {
+      developer.log(
+        'Fetching student data...',
+        name: 'myapp.student_dashboard',
+      );
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       if (userId == null) {
         developer.log(
           'User ID not found in SharedPreferences',
           name: 'myapp.student_dashboard',
+          level: 1000,
         );
         return;
       }
+      developer.log(
+        'Retrieved userId from SharedPreferences: $userId',
+        name: 'myapp.student_dashboard',
+      );
 
-      final studentDoc = await FirebaseFirestore.instance
+      final studentQuery = await FirebaseFirestore.instance
           .collection('students')
-          .doc(userId)
+          .where('studentId', isEqualTo: userId)
+          .limit(1)
           .get();
-      if (studentDoc.exists) {
-        setState(() {
-          _studentName = studentDoc.data()?['name'] ?? 'Student';
-        });
-      } else {
-        final studentQuery = await FirebaseFirestore.instance
-            .collection('students')
-            .where('studentId', isEqualTo: userId)
-            .get();
-        if (studentQuery.docs.isNotEmpty) {
+
+      if (studentQuery.docs.isNotEmpty) {
+        final studentDoc = studentQuery.docs.first;
+        final studentDocumentId = studentDoc.id;
+        final studentName = studentDoc.data()['name'] ?? 'Student';
+
+        developer.log(
+          'Found student document! Document ID: $studentDocumentId, Name: $studentName',
+          name: 'myapp.student_dashboard',
+        );
+
+        if (mounted) {
           setState(() {
-            _studentName = studentQuery.docs.first.data()['name'] ?? 'Student';
+            _studentDocumentId = studentDocumentId;
+            _studentName = studentName;
           });
         }
+      } else {
+        developer.log(
+          'No student document found for studentId: $userId',
+          name: 'myapp.student_dashboard',
+          level: 900,
+        );
       }
     } catch (e, s) {
       developer.log(
-        'Error fetching student name',
+        'Error fetching student data',
         name: 'myapp.student_dashboard',
         error: e,
         stackTrace: s,
@@ -145,7 +167,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
     ).then((_) => _checkUnreadNotifications());
   }
 
-  Widget _buildNavItem(IconData icon, String label, int index, {bool hasNotification = false}) {
+  Widget _buildNavItem(
+    IconData icon,
+    String label,
+    int index, {
+    bool hasNotification = false,
+  }) {
     final isSelected = _selectedIndex == index;
     return GestureDetector(
       onTap: () => _onItemTapped(index),
@@ -187,10 +214,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   color: Colors.red,
                   shape: BoxShape.circle,
                 ),
-                constraints: const BoxConstraints(
-                  minWidth: 8,
-                  minHeight: 8,
-                ),
+                constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
               ),
             ),
         ],
@@ -200,8 +224,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    developer.log(
+      'Building StudentDashboard. StudentDocumentId: $_studentDocumentId',
+      name: 'myapp.student_dashboard',
+    );
+
     final List<Widget> widgetOptions = <Widget>[
-      HomeTab(studentName: _studentName),
+      HomeTab(studentName: _studentName, studentId: _studentDocumentId),
       const StudyMaterialPage(),
       Container(),
       const TestsPage(),
@@ -262,7 +291,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
             _buildNavItem(Icons.home, 'Home', 0),
             _buildNavItem(Icons.menu_book, 'Material', 1),
             _buildNavItem(Icons.lightbulb_outline, 'AI Doubt', 2),
-            _buildNavItem(Icons.assignment, 'Tests', 3, hasNotification: _hasUnreadTests),
+            _buildNavItem(
+              Icons.assignment,
+              'Tests',
+              3,
+              hasNotification: _hasUnreadTests,
+            ),
             _buildNavItem(Icons.history, 'PYQs', 4),
           ],
         ),
@@ -273,10 +307,15 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
 class HomeTab extends StatelessWidget {
   final String? studentName;
-  const HomeTab({super.key, this.studentName});
+  final String? studentId;
+  const HomeTab({super.key, this.studentName, this.studentId});
 
   @override
   Widget build(BuildContext context) {
+    developer.log(
+      'Building HomeTab. Received studentId: $studentId',
+      name: 'myapp.home_tab',
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -294,64 +333,20 @@ class HomeTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Card(
-            child: ExpansionTile(
-              leading: const Icon(Icons.assignment_ind_outlined),
-              title: const Text('Attendance Report'),
-              children: <Widget>[
-                ListTile(
-                  title: Text('Details about attendance will be shown here.'),
-                ),
-              ],
+          if (studentId != null)
+            AttendanceReportCard(studentId: studentId!)
+          else
+            const Card(
+              child: ListTile(title: Text('Loading attendance...')),
             ),
-          ),
           const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Lectures Watched',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  LinearPercentIndicator(
-                    lineHeight: 8.0,
-                    percent: 0.6,
-                    backgroundColor: Colors.grey[300],
-                    progressColor: Colors.green,
-                    barRadius: const Radius.circular(4),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('60% of lectures completed'),
-                ],
-              ),
+          if (studentId != null)
+            LecturesReportCard(studentId: studentId!)
+          else
+            const Card(
+              child: ListTile(title: Text('Loading lectures progress...')),
             ),
-          ),
           const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Subject Mastery',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  CircularPercentIndicator(
-                    radius: 30.0,
-                    lineWidth: 5.0,
-                    percent: 0.85,
-                    center: const Text('85%'),
-                    progressColor: Colors.green,
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );

@@ -47,7 +47,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     final resultsSnapshot = await FirebaseFirestore.instance
         .collection('student_quiz_submissions') // New collection name
         .where('studentId', isEqualTo: studentId)
-        .where('chapter', isEqualTo: widget.chapter) // Filter by chapter for efficiency
+        .where(
+          'chapter',
+          isEqualTo: widget.chapter,
+        ) // Filter by chapter for efficiency
         .get();
 
     for (var doc in resultsSnapshot.docs) {
@@ -83,7 +86,9 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       _lectures = lecturesSnapshot.docs.where((doc) {
         final data = doc.data();
         final docSection = data['section']?.toString();
-        return docSection == null || docSection.isEmpty || docSection == studentSection;
+        return docSection == null ||
+            docSection.isEmpty ||
+            docSection == studentSection;
       }).toList();
 
       final materialSnapshot = await FirebaseFirestore.instance
@@ -95,11 +100,15 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       final materials = materialSnapshot.docs.where((doc) {
         final data = doc.data();
         final docSection = data['section']?.toString();
-        return docSection == null || docSection.isEmpty || docSection == studentSection;
+        return docSection == null ||
+            docSection.isEmpty ||
+            docSection == studentSection;
       }).toList();
 
       _notes = materials.where((doc) => doc['type'] == 'Notes').toList();
-      final practiceQuestionSets = materials.where((doc) => doc['type'] == 'Practice Questions').toList();
+      final practiceQuestionSets = materials
+          .where((doc) => doc['type'] == 'Practice Questions')
+          .toList();
 
       _allPracticeQuestions = [];
       for (var doc in practiceQuestionSets) {
@@ -137,7 +146,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
 
     // Check the pre-fetched map instead of querying Firestore. This is much faster.
     if (_quizzesTaken[lectureId] == true) {
-      developer.log('Quiz for lecture $lectureId already taken.', name: 'QuizLogic');
+      developer.log(
+        'Quiz for lecture $lectureId already taken.',
+        name: 'QuizLogic',
+      );
       return; // Silently exit if the quiz has been taken.
     }
 
@@ -145,9 +157,14 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     final studentId = prefs.getString('userId');
 
     if (studentId == null) {
-      developer.log('Student ID not found. Cannot show quiz.', name: 'QuizLogic');
+      developer.log(
+        'Student ID not found. Cannot show quiz.',
+        name: 'QuizLogic',
+      );
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not identify student. Please log in again.')),
+        const SnackBar(
+          content: Text('Could not identify student. Please log in again.'),
+        ),
       );
       return;
     }
@@ -180,10 +197,12 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         });
       }
     } else {
-      developer.log('No questions found in lecture data for $lectureId.', name: 'QuizLogic');
+      developer.log(
+        'No questions found in lecture data for $lectureId.',
+        name: 'QuizLogic',
+      );
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -198,8 +217,18 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.subject, style: TextStyle(color: Colors.grey[600], fontSize: 16)),
-            Text(widget.chapter, style: const TextStyle(color: Colors.black, fontSize: 24, fontWeight: FontWeight.bold)),
+            Text(
+              widget.subject,
+              style: TextStyle(color: Colors.grey[600], fontSize: 16),
+            ),
+            Text(
+              widget.chapter,
+              style: const TextStyle(
+                color: Colors.black,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
       ),
@@ -258,15 +287,35 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildTabItem(index: 0, icon: Icons.videocam_outlined, label: 'Lectures', count: _lectures.length),
-          _buildTabItem(index: 1, icon: Icons.notes_outlined, label: 'Notes', count: _notes.length),
-          _buildTabItem(index: 2, icon: Icons.question_answer_outlined, label: 'Practice', count: _allPracticeQuestions.length),
+          _buildTabItem(
+            index: 0,
+            icon: Icons.videocam_outlined,
+            label: 'Lectures',
+            count: _lectures.length,
+          ),
+          _buildTabItem(
+            index: 1,
+            icon: Icons.notes_outlined,
+            label: 'Notes',
+            count: _notes.length,
+          ),
+          _buildTabItem(
+            index: 2,
+            icon: Icons.question_answer_outlined,
+            label: 'Practice',
+            count: _allPracticeQuestions.length,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTabItem({required int index, required IconData icon, required String label, required int count}) {
+  Widget _buildTabItem({
+    required int index,
+    required IconData icon,
+    required String label,
+    required int count,
+  }) {
     bool isSelected = _selectedTabIndex == index;
     return Expanded(
       child: GestureDetector(
@@ -278,18 +327,27 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? Theme.of(context).primaryColor.withAlpha(26) : Colors.transparent,
+            color: isSelected
+                ? Theme.of(context).primaryColor.withAlpha(26)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: isSelected ? Theme.of(context).primaryColor : Colors.grey[600]),
+              Icon(
+                icon,
+                color: isSelected
+                    ? Theme.of(context).primaryColor
+                    : Colors.grey[600],
+              ),
               const SizedBox(width: 8),
               Text(
                 '$label ($count)',
                 style: TextStyle(
-                  color: isSelected ? Theme.of(context).primaryColor : Colors.grey[600],
+                  color: isSelected
+                      ? Theme.of(context).primaryColor
+                      : Colors.grey[600],
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
@@ -302,7 +360,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
 
   Widget _buildLecturesList() {
     if (_lectures.isEmpty) {
-      return _buildEmptyView(Icons.videocam_off_outlined, 'No lectures found for this chapter.');
+      return _buildEmptyView(
+        Icons.videocam_off_outlined,
+        'No lectures found for this chapter.',
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -320,14 +381,26 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 8),
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: Theme.of(context).primaryColor.withAlpha(26),
-              child: Icon(Icons.videocam_rounded, color: Theme.of(context).primaryColor),
+              child: Icon(
+                Icons.videocam_rounded,
+                color: Theme.of(context).primaryColor,
+              ),
             ),
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(videoUrl != null && videoUrl.isNotEmpty ? 'Tap to play video' : 'No video URL provided'),
+            title: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(
+              videoUrl != null && videoUrl.isNotEmpty
+                  ? 'Tap to play video'
+                  : 'No video URL provided',
+            ),
             trailing: hasQuiz
                 ? Icon(
                     isQuizTaken ? Icons.check_circle : Icons.quiz,
@@ -339,13 +412,11 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => VideoPlayerPage(
-                      videoUrl: videoUrl,
-                      title: title,
-                    ),
+                    builder: (context) =>
+                        VideoPlayerPage(videoUrl: videoUrl, title: title),
                   ),
                 ).then((_) {
-                    _showQuizForLecture(doc);
+                  _showQuizForLecture(doc);
                 });
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -361,7 +432,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
 
   Widget _buildNotesList() {
     if (_notes.isEmpty) {
-      return _buildEmptyView(Icons.description_outlined, 'No notes found for this chapter.');
+      return _buildEmptyView(
+        Icons.description_outlined,
+        'No notes found for this chapter.',
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -375,13 +449,21 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         return Card(
           margin: const EdgeInsets.only(bottom: 12.0),
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: ExpansionTile(
             leading: CircleAvatar(
               backgroundColor: Theme.of(context).primaryColor.withAlpha(26),
-              child: Icon(Icons.notes_rounded, color: Theme.of(context).primaryColor),
+              child: Icon(
+                Icons.notes_rounded,
+                color: Theme.of(context).primaryColor,
+              ),
             ),
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -400,14 +482,18 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
 
   Widget _buildPracticeQuestionsList() {
     if (_allPracticeQuestions.isEmpty) {
-      return _buildEmptyView(Icons.quiz_outlined, 'No practice questions found for this chapter.');
+      return _buildEmptyView(
+        Icons.quiz_outlined,
+        'No practice questions found for this chapter.',
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.all(16.0),
       itemCount: _allPracticeQuestions.length,
       itemBuilder: (context, index) {
         final question = _allPracticeQuestions[index];
-        final isObjective = question.containsKey('options') && question['options'] != null;
+        final isObjective =
+            question.containsKey('options') && question['options'] != null;
 
         if (isObjective) {
           return _buildObjectiveQuestion(question, index);
@@ -420,7 +506,11 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
 
   Widget _buildObjectiveQuestion(Map<String, dynamic> question, int index) {
     final questionText = question['question'] as String? ?? 'No question text';
-    final options = (question['options'] as List<dynamic>?)?.map((o) => o.toString()).toList() ?? [];
+    final options =
+        (question['options'] as List<dynamic>?)
+            ?.map((o) => o.toString())
+            .toList() ??
+        [];
     final correctAnswer = question['correctAnswer'] as String?;
     final bool isAnswerShown = _showAnswers[index] ?? false;
 
@@ -441,7 +531,9 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
             const SizedBox(height: 12),
             ...options.map((option) {
               final isCorrect = option == correctAnswer;
-              final color = isAnswerShown && isCorrect ? Colors.green.shade200 : Colors.transparent;
+              final color = isAnswerShown && isCorrect
+                  ? Colors.green.shade200
+                  : Colors.transparent;
 
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
@@ -449,12 +541,9 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                 decoration: BoxDecoration(
                   color: color,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200)
+                  border: Border.all(color: Colors.grey.shade200),
                 ),
-                child: ListTile(
-                  dense: true,
-                  title: Text(option),
-                ),
+                child: ListTile(dense: true, title: Text(option)),
               );
             }),
             const SizedBox(height: 12),
@@ -478,7 +567,8 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
 
   Widget _buildSubjectiveQuestion(Map<String, dynamic> question, int index) {
     final questionText = question['question'] as String? ?? 'No question text';
-    final answer = question['subjectiveAnswer'] as String? ?? 'No answer provided';
+    final answer =
+        question['subjectiveAnswer'] as String? ?? 'No answer provided';
     final bool isAnswerShown = _showAnswers[index] ?? false;
 
     return Card(
@@ -503,7 +593,13 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                   color: Colors.blue.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(answer, style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic)),
+                child: Text(
+                  answer,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
               )
             else
               Align(
@@ -530,7 +626,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         children: [
           Icon(icon, size: 80, color: Colors.grey[300]),
           const SizedBox(height: 16),
-          Text(message, style: TextStyle(color: Colors.grey[500], fontSize: 16)),
+          Text(
+            message,
+            style: TextStyle(color: Colors.grey[500], fontSize: 16),
+          ),
         ],
       ),
     );

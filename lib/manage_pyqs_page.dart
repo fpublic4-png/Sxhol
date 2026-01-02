@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,7 +35,7 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
     _generateYears();
     _loadTeacherData();
   }
-    
+
   @override
   void dispose() {
     _driveLinkController.dispose();
@@ -80,16 +79,18 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
             }
           });
         }
-        
+
         final List<String> subjects = teacherData['subjects'] != null
             ? List<String>.from(teacherData['subjects'])
             : [];
-        
+
         if (mounted) {
           setState(() {
             _classSections = classSections;
             _subjects = subjects;
-            _pyqsStream = FirebaseFirestore.instance.collection('pyqs').snapshots();
+            _pyqsStream = FirebaseFirestore.instance
+                .collection('pyqs')
+                .snapshots();
             _isLoading = false;
           });
         }
@@ -100,7 +101,10 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading teacher data: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error loading teacher data: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -109,10 +113,13 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
   Future<void> _savePyqLink() async {
     if (_formKey.currentState?.validate() ?? false) {
       if (_selectedClassSection == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Please select a class.'), backgroundColor: Colors.red),
-          );
-          return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select a class.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
       }
       final parts = _selectedClassSection!.split('-');
       final className = parts[0];
@@ -130,7 +137,10 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('PYQ link saved successfully!'), backgroundColor: Colors.green),
+          const SnackBar(
+            content: Text('PYQ link saved successfully!'),
+            backgroundColor: Colors.green,
+          ),
         );
 
         _formKey.currentState?.reset();
@@ -145,7 +155,10 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
         FocusScope.of(context).unfocus();
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save link: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Failed to save link: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -162,11 +175,17 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
     try {
       await FirebaseFirestore.instance.collection('pyqs').doc(docId).delete();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('PYQ deleted successfully.'), backgroundColor: Colors.green),
+        const SnackBar(
+          content: Text('PYQ deleted successfully.'),
+          backgroundColor: Colors.green,
+        ),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error deleting PYQ: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Error deleting PYQ: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -192,19 +211,47 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                   _buildDropdown(label: 'Year', value: year, items: _years, hint: 'Select Year', onChanged: (val) => year = val, validator: (val) => val == null ? 'Required' : null),
-                   const SizedBox(height: 16),
-                   _buildDropdown(label: 'Class', value: classSection, items: _classSections, hint: 'Select Class', onChanged: (val) => classSection = val, validator: (val) => val == null ? 'Required' : null),
-                   const SizedBox(height: 16),
-                   _buildDropdown(label: 'Subject', value: subject, items: _subjects, hint: 'Select Subject', onChanged: (val) => subject = val, validator: (val) => val == null ? 'Required' : null),
-                   const SizedBox(height: 16),
-                  _buildTextField(label: 'Google Drive Link', controller: linkController, hint: 'https://...'),
+                  _buildDropdown(
+                    label: 'Year',
+                    value: year,
+                    items: _years,
+                    hint: 'Select Year',
+                    onChanged: (val) => year = val,
+                    validator: (val) => val == null ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildDropdown(
+                    label: 'Class',
+                    value: classSection,
+                    items: _classSections,
+                    hint: 'Select Class',
+                    onChanged: (val) => classSection = val,
+                    validator: (val) => val == null ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildDropdown(
+                    label: 'Subject',
+                    value: subject,
+                    items: _subjects,
+                    hint: 'Select Subject',
+                    onChanged: (val) => subject = val,
+                    validator: (val) => val == null ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTextField(
+                    label: 'Google Drive Link',
+                    controller: linkController,
+                    hint: 'https://...',
+                  ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 if (editFormKey.currentState?.validate() ?? false) {
@@ -219,11 +266,17 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
                     });
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('PYQ updated successfully!'), backgroundColor: Colors.green),
+                      const SnackBar(
+                        content: Text('PYQ updated successfully!'),
+                        backgroundColor: Colors.green,
+                      ),
                     );
                   } catch (e) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to update: $e'), backgroundColor: Colors.red),
+                      SnackBar(
+                        content: Text('Failed to update: $e'),
+                        backgroundColor: Colors.red,
+                      ),
                     );
                   }
                 }
@@ -236,19 +289,25 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF0FAF6),
       appBar: AppBar(
-        title: const Text('Manage PYQs', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Manage PYQs',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)))
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+              ),
+            )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -256,7 +315,14 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
                 children: [
                   _buildPyqFormCard(),
                   const SizedBox(height: 32),
-                  const Text('Upload History', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  const Text(
+                    'Upload History',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _buildHistoryFilterCard(),
                   const SizedBox(height: 16),
@@ -273,16 +339,28 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [ BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5)), ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add PYQ Link', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Add PYQ Link',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
-            const Text('Add a Google Drive link for a past question paper.', style: TextStyle(color: Colors.grey, fontSize: 14)),
+            const Text(
+              'Add a Google Drive link for a past question paper.',
+              style: TextStyle(color: Colors.grey, fontSize: 14),
+            ),
             const SizedBox(height: 24),
             _buildDropdown(
               label: 'Year',
@@ -290,7 +368,8 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
               items: _years,
               hint: 'Select Year',
               onChanged: (value) => setState(() => _selectedYear = value),
-              validator: (value) => value == null ? 'Please select a year' : null,
+              validator: (value) =>
+                  value == null ? 'Please select a year' : null,
             ),
             const SizedBox(height: 16),
             _buildDropdown(
@@ -298,8 +377,10 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
               value: _selectedClassSection,
               items: _classSections,
               hint: 'Select Class',
-              onChanged: (value) => setState(() => _selectedClassSection = value),
-              validator: (value) => value == null ? 'Please select a class' : null,
+              onChanged: (value) =>
+                  setState(() => _selectedClassSection = value),
+              validator: (value) =>
+                  value == null ? 'Please select a class' : null,
             ),
             const SizedBox(height: 16),
             _buildDropdown(
@@ -308,10 +389,15 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
               items: _subjects,
               hint: 'Select Subject',
               onChanged: (value) => setState(() => _selectedSubject = value),
-              validator: (value) => value == null ? 'Please select a subject' : null,
+              validator: (value) =>
+                  value == null ? 'Please select a subject' : null,
             ),
             const SizedBox(height: 16),
-            _buildTextField(label: 'Google Drive Link', controller: _driveLinkController, hint: 'https://docs.google.com/...'),
+            _buildTextField(
+              label: 'Google Drive Link',
+              controller: _driveLinkController,
+              hint: 'https://docs.google.com/...',
+            ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -323,7 +409,9 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
                   backgroundColor: Colors.green,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   textStyle: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -340,12 +428,21 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [ BoxShadow(color: Colors.green.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 4)), ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Filter History", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const Text(
+            "Filter History",
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -355,7 +452,8 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
                   value: _filterClassSection,
                   items: _classSections,
                   hint: 'All Classes',
-                  onChanged: (value) => setState(() => _filterClassSection = value),
+                  onChanged: (value) =>
+                      setState(() => _filterClassSection = value),
                 ),
               ),
               const SizedBox(width: 16),
@@ -379,17 +477,27 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
               label: const Text('Clear Filters'),
               style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
             ),
-          )
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTextField({required String label, required TextEditingController controller, required String hint}) {
+  Widget _buildTextField({
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -397,14 +505,24 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
             hintText: hint,
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return 'Please enter a link';
+            if (value == null || value.trim().isEmpty) {
+              return 'Please enter a link';
+            }
             final uri = Uri.tryParse(value);
-            if (uri == null || !uri.isAbsolute || (!uri.scheme.startsWith('http'))) {
-                return 'Please enter a valid web URL';
+            if (uri == null ||
+                !uri.isAbsolute ||
+                (!uri.scheme.startsWith('http'))) {
+              return 'Please enter a valid web URL';
             }
             return null;
           },
@@ -413,24 +531,45 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
     );
   }
 
-  Widget _buildDropdown({required String label, String? value, required List<String> items, required String hint, required ValueChanged<String?> onChanged, FormFieldValidator<String>? validator}) {
+  Widget _buildDropdown({
+    required String label,
+    String? value,
+    required List<String> items,
+    required String hint,
+    required ValueChanged<String?> onChanged,
+    FormFieldValidator<String>? validator,
+  }) {
     final dropdownValue = value != null && items.contains(value) ? value : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: dropdownValue,
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
+            ),
           ),
           hint: Text(hint),
-          items: items.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          items: items
+              .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+              .toList(),
           onChanged: onChanged,
           validator: validator,
           isExpanded: true,
@@ -444,7 +583,13 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [ BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5)), ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: StreamBuilder<QuerySnapshot>(
         stream: _pyqsStream,
@@ -452,11 +597,23 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Padding(
               padding: EdgeInsets.all(48.0),
-              child: Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green))),
+              child: Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+                ),
+              ),
             );
           }
           if (snapshot.hasError) {
-            return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text("An error occurred: ${snapshot.error}", style: const TextStyle(color: Colors.red))));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  "An error occurred: ${snapshot.error}",
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            );
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return Column(
@@ -465,15 +622,20 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
                 const Divider(height: 1),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 48.0),
-                  child: Center(child: Text('You have not uploaded any PYQs yet.', style: TextStyle(color: Colors.grey))),
+                  child: Center(
+                    child: Text(
+                      'You have not uploaded any PYQs yet.',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ),
                 ),
               ],
             );
           }
 
           var allPyqs = snapshot.data!.docs.where((doc) {
-             final data = doc.data() as Map<String, dynamic>?;
-             return data?['teacherId'] == _teacherId;
+            final data = doc.data() as Map<String, dynamic>?;
+            return data?['teacherId'] == _teacherId;
           }).toList();
 
           allPyqs.sort((a, b) {
@@ -483,27 +645,33 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
             final bTimestamp = bData?['createdAt'] as Timestamp?;
             if (bTimestamp == null) return -1;
             if (aTimestamp == null) return 1;
-            return bTimestamp.compareTo(aTimestamp); 
+            return bTimestamp.compareTo(aTimestamp);
           });
-          
+
           final filteredPyqs = allPyqs.where((doc) {
             final data = doc.data() as Map<String, dynamic>?;
-            final classMatch = _filterClassSection == null || '${data?['class']}-${data?['section']}' == _filterClassSection;
-            final subjectMatch = _filterSubject == null || data?['subject'] == _filterSubject;
+            final classMatch =
+                _filterClassSection == null ||
+                '${data?['class']}-${data?['section']}' == _filterClassSection;
+            final subjectMatch =
+                _filterSubject == null || data?['subject'] == _filterSubject;
             return classMatch && subjectMatch;
           }).toList();
 
           if (filteredPyqs.isEmpty) {
-             return Column(
+            return Column(
               children: [
                 _buildHistoryTableHeader(),
                 const Divider(height: 1),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 48.0),
-                  child: Center(child: Text(
-                    _filterClassSection == null && _filterSubject == null ? 'You have not uploaded any PYQs yet.' : 'No PYQs match the selected filters.',
-                     style: const TextStyle(color: Colors.grey)
-                    )
+                  child: Center(
+                    child: Text(
+                      _filterClassSection == null && _filterSubject == null
+                          ? 'You have not uploaded any PYQs yet.'
+                          : 'No PYQs match the selected filters.',
+                      style: const TextStyle(color: Colors.grey),
+                    ),
                   ),
                 ),
               ],
@@ -529,35 +697,82 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
                   final link = data?['googleDriveLink'] as String?;
 
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                      vertical: 4.0,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(flex: 2, child: Center(child: Text(year))),
-                        Expanded(flex: 3, child: Center(child: Text('$className-$section'))),
+                        Expanded(
+                          flex: 3,
+                          child: Center(child: Text('$className-$section')),
+                        ),
                         Expanded(flex: 3, child: Center(child: Text(subject))),
                         Expanded(
                           flex: 1,
                           child: Center(
                             child: link != null && link.isNotEmpty
-                                ? IconButton( icon: const Icon(Icons.open_in_new, color: Colors.blue, size: 20), tooltip: 'Open Link', onPressed: () async {
+                                ? IconButton(
+                                    icon: const Icon(
+                                      Icons.open_in_new,
+                                      color: Colors.blue,
+                                      size: 20,
+                                    ),
+                                    tooltip: 'Open Link',
+                                    onPressed: () async {
                                       final uri = Uri.tryParse(link);
-                                      if (uri != null && await canLaunchUrl(uri)) {
+                                      if (uri != null &&
+                                          await canLaunchUrl(uri)) {
                                         await launchUrl(uri);
                                       } else {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text('Could not open the link: $link'), backgroundColor: Colors.red),
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Could not open the link: $link',
+                                            ),
+                                            backgroundColor: Colors.red,
+                                          ),
                                         );
                                       }
                                     },
                                   )
-                                : const Icon(Icons.link_off, color: Colors.grey, size: 20),
+                                : const Icon(
+                                    Icons.link_off,
+                                    color: Colors.grey,
+                                    size: 20,
+                                  ),
                           ),
                         ),
-                        Expanded(flex: 2, child: Row( mainAxisAlignment: MainAxisAlignment.center, children: [ 
-                          IconButton(icon: const Icon(Icons.edit, color: Colors.blueGrey, size: 20), tooltip: 'Edit', onPressed: () => _showEditPyqDialog(doc)),
-                          IconButton(icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20), tooltip: 'Delete', onPressed: () => _deletePyq(doc.id)),
-                         ],),),
+                        Expanded(
+                          flex: 2,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.edit,
+                                  color: Colors.blueGrey,
+                                  size: 20,
+                                ),
+                                tooltip: 'Edit',
+                                onPressed: () => _showEditPyqDialog(doc),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.redAccent,
+                                  size: 20,
+                                ),
+                                tooltip: 'Delete',
+                                onPressed: () => _deletePyq(doc.id),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -576,11 +791,66 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: const [
-          Expanded(flex: 2, child: Center(child: Text('Year', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
-          Expanded(flex: 3, child: Center(child: Text('Class', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
-          Expanded(flex: 3, child: Center(child: Text('Subject', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
-          Expanded(flex: 1, child: Center(child: Text('Link', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
-          Expanded(flex: 2, child: Center(child: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
+          Expanded(
+            flex: 2,
+            child: Center(
+              child: Text(
+                'Year',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Center(
+              child: Text(
+                'Class',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Center(
+              child: Text(
+                'Subject',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 1,
+            child: Center(
+              child: Text(
+                'Link',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Center(
+              child: Text(
+                'Actions',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

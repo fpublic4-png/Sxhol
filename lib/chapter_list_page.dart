@@ -41,7 +41,13 @@ class _ChapterListPageState extends State<ChapterListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.subject, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: Text(
+          widget.subject,
+          style: const TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -53,21 +59,28 @@ class _ChapterListPageState extends State<ChapterListPage> {
         future: _chaptersFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)));
+            return const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+              ),
+            );
           }
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('No chapters found for this subject.'));
+            return const Center(
+              child: Text('No chapters found for this subject.'),
+            );
           }
           return ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             itemCount: snapshot.data!.length,
             itemBuilder: (context, index) {
               final chapter = snapshot.data![index];
-              final chapterData = chapter.data() as Map<String, dynamic>?; 
-              final chapterName = chapterData?['name'] as String? ?? 'Unnamed Chapter';
+              final chapterData = chapter.data() as Map<String, dynamic>?;
+              final chapterName =
+                  chapterData?['name'] as String? ?? 'Unnamed Chapter';
 
               return InkWell(
                 onTap: () {
@@ -85,7 +98,9 @@ class _ChapterListPageState extends State<ChapterListPage> {
                 child: Card(
                   elevation: 1,
                   margin: const EdgeInsets.symmetric(vertical: 8.0),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   color: Colors.white,
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
@@ -94,10 +109,14 @@ class _ChapterListPageState extends State<ChapterListPage> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.green.withAlpha(25), 
+                            color: Colors.green.withAlpha(25),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.library_books, color: Colors.green, size: 24),
+                          child: const Icon(
+                            Icons.library_books,
+                            color: Colors.green,
+                            size: 24,
+                          ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -105,13 +124,19 @@ class _ChapterListPageState extends State<ChapterListPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                chapterName, 
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                chapterName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 'Notes & questions available inside.',
-                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                style: TextStyle(
+                                  color: Colors.grey[600],
+                                  fontSize: 12,
+                                ),
                               ),
                             ],
                           ),

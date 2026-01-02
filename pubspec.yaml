@@ -46,6 +46,7 @@ dependencies:
   percent_indicator: ^4.2.5
   firebase_core: ^4.3.0
   flutter_inappwebview: ^6.1.5
+  table_calendar: ^3.2.0
 
 dev_dependencies:
   flutter_test:

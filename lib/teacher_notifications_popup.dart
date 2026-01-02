@@ -34,13 +34,15 @@ class _TeacherNotificationsPopupState extends State<TeacherNotificationsPopup> {
               return const Center(child: Text('No notifications'));
             }
 
-            return ListView(children: snapshot.data!.docs.map((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              return ListTile(
-                title: Text(data['title'] ?? ''),
-                subtitle: Text(data['message'] ?? ''),
-              );
-            }).toList());
+            return ListView(
+              children: snapshot.data!.docs.map((doc) {
+                final data = doc.data() as Map<String, dynamic>;
+                return ListTile(
+                  title: Text(data['title'] ?? ''),
+                  subtitle: Text(data['message'] ?? ''),
+                );
+              }).toList(),
+            );
           },
         ),
       ),

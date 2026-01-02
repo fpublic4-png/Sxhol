@@ -6,14 +6,16 @@ class TestResultDetailsPage extends StatelessWidget {
   final String testId;
   final String className;
 
-  const TestResultDetailsPage({super.key, required this.testId, required this.className});
+  const TestResultDetailsPage({
+    super.key,
+    required this.testId,
+    required this.className,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Test Result Details'),
-      ),
+      appBar: AppBar(title: const Text('Test Result Details')),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _getTestResults(),
         builder: (context, snapshot) {
@@ -35,7 +37,10 @@ class TestResultDetailsPage extends StatelessWidget {
               final fatherPhone = result['fatherPhone'];
 
               return Card(
-                margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+                margin: const EdgeInsets.symmetric(
+                  vertical: 8.0,
+                  horizontal: 16.0,
+                ),
                 child: ListTile(
                   title: Text(studentName),
                   subtitle: score != null
@@ -48,9 +53,15 @@ class TestResultDetailsPage extends StatelessWidget {
                             IconButton(
                               icon: const Icon(Icons.copy),
                               onPressed: () {
-                                Clipboard.setData(ClipboardData(text: fatherPhone));
+                                Clipboard.setData(
+                                  ClipboardData(text: fatherPhone),
+                                );
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Phone number copied to clipboard')),
+                                  const SnackBar(
+                                    content: Text(
+                                      'Phone number copied to clipboard',
+                                    ),
+                                  ),
                                 );
                               },
                             ),
@@ -66,8 +77,12 @@ class TestResultDetailsPage extends StatelessWidget {
   }
 
   Future<List<Map<String, dynamic>>> _getTestResults() async {
-    final testDoc = await FirebaseFirestore.instance.collection('tests').doc(testId).get();
-    final testSubmissions = testDoc.data()?['submissions'] as Map<String, dynamic>? ?? {};
+    final testDoc = await FirebaseFirestore.instance
+        .collection('tests')
+        .doc(testId)
+        .get();
+    final testSubmissions =
+        testDoc.data()?['submissions'] as Map<String, dynamic>? ?? {};
 
     final studentsQuery = await FirebaseFirestore.instance
         .collection('students')

@@ -80,38 +80,65 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
         // Dashboard - already on this page
         break;
       case 1:
-        Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageChaptersPage()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ManageChaptersPage()),
+        );
         break;
       case 2:
-        Navigator.push(context, MaterialPageRoute(builder: (context) => const UploadContentPage()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const UploadContentPage()),
+        );
         break;
       case 3:
-        Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageTestsPage()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ManageTestsPage()),
+        );
         break;
       case 4:
-        Navigator.push(context, MaterialPageRoute(builder: (context) => const ManagePyqsPage()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const ManagePyqsPage()),
+        );
         break;
       case 5:
-        Navigator.push(context, MaterialPageRoute(builder: (context) => const SendHomeworkPage()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const SendHomeworkPage()),
+        );
         break;
       case 6:
         if (_isClassTeacher) {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageSubjectsPage()));
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ManageSubjectsPage()),
+          );
         }
         break;
       case 7:
         if (_isClassTeacher) {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageStudentsPage()));
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ManageStudentsPage()),
+          );
         }
         break;
       case 8:
         if (_isClassTeacher) {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => const TakeAttendancePage()));
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const TakeAttendancePage()),
+          );
         }
         break;
-       case 9:
+      case 9:
         if (_isClassTeacher) {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => const TestResultsPage()));
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const TestResultsPage()),
+          );
         }
         break;
     }
@@ -172,8 +199,17 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                 children: [
                   const Divider(),
                   const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                    child: Text('Class Teacher Actions', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 8.0,
+                    ),
+                    child: Text(
+                      'Class Teacher Actions',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                    ),
                   ),
                   _buildDrawerItem(Icons.subject, 'Manage Subjects', 6),
                   _buildDrawerItem(Icons.people, 'Manage Students', 7),
@@ -198,7 +234,12 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                 child: _buildDashboardCard(
                   'Tests Result',
                   Icons.bar_chart,
-                  () => Navigator.push(context, MaterialPageRoute(builder: (context) => const TestResultsPage())),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const TestResultsPage(),
+                    ),
+                  ),
                 ),
               ),
             )
@@ -211,27 +252,52 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                 _buildDashboardCard(
                   'Manage Chapters',
                   Icons.library_books,
-                  () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageChaptersPage())),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ManageChaptersPage(),
+                    ),
+                  ),
                 ),
                 _buildDashboardCard(
                   'Upload Content',
                   Icons.upload_file,
-                  () => Navigator.push(context, MaterialPageRoute(builder: (context) => const UploadContentPage())),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const UploadContentPage(),
+                    ),
+                  ),
                 ),
                 _buildDashboardCard(
                   'Manage Tests',
                   Icons.assignment,
-                  () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageTestsPage())),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ManageTestsPage(),
+                    ),
+                  ),
                 ),
                 _buildDashboardCard(
                   'Manage PYQs',
                   Icons.history_edu,
-                  () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ManagePyqsPage())),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ManagePyqsPage(),
+                    ),
+                  ),
                 ),
                 _buildDashboardCard(
                   'Send Homework',
                   Icons.send,
-                  () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SendHomeworkPage())),
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const SendHomeworkPage(),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -241,9 +307,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   Widget _buildDashboardCard(String title, IconData icon, VoidCallback onTap) {
     return Card(
       elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15.0),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.0)),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(15.0),
@@ -252,7 +316,11 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
           children: [
             Icon(icon, size: 50, color: Colors.green),
             const SizedBox(height: 10),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
@@ -269,7 +337,13 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
       ),
       child: ListTile(
         leading: Icon(icon, color: isSelected ? Colors.green : Colors.black87),
-        title: Text(title, style: TextStyle(color: isSelected ? Colors.green : Colors.black87, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: isSelected ? Colors.green : Colors.black87,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
         onTap: () => _onItemTapped(index),
       ),
     );

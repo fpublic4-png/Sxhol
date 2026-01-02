@@ -91,19 +91,19 @@ class _EditStudentFormState extends State<EditStudentForm> {
             .collection('students')
             .doc(widget.student.id)
             .update({
-          'studentId': _studentIdController.text,
-          'fullName': _fullNameController.text,
-          'email': _emailController.text,
-          'password': _passwordController.text,
-          'phone': _phoneController.text,
-          'class': _selectedClass,
-          'house': _selectedHouse,
-          'section': _selectedSection,
-          'address': _addressController.text,
-          'fatherName': _fatherNameController.text,
-          'fatherPhone': _fatherPhoneController.text,
-          'motherName': _motherNameController.text,
-        });
+              'studentId': _studentIdController.text,
+              'fullName': _fullNameController.text,
+              'email': _emailController.text,
+              'password': _passwordController.text,
+              'phone': _phoneController.text,
+              'class': _selectedClass,
+              'house': _selectedHouse,
+              'section': _selectedSection,
+              'address': _addressController.text,
+              'fatherName': _fatherNameController.text,
+              'fatherPhone': _fatherPhoneController.text,
+              'motherName': _motherNameController.text,
+            });
 
         widget.onStudentUpdated();
 
@@ -112,10 +112,9 @@ class _EditStudentFormState extends State<EditStudentForm> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(
-              SnackBar(content: Text('Failed to update student: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to update student: $e')),
+          );
         }
       }
     }
@@ -242,7 +241,9 @@ class _EditStudentFormState extends State<EditStudentForm> {
                         final isNumeric = int.tryParse(className) != null;
                         return DropdownMenuItem<String>(
                           value: className,
-                          child: Text(isNumeric ? 'Class $className' : className),
+                          child: Text(
+                            isNumeric ? 'Class $className' : className,
+                          ),
                         );
                       }).toList(),
                       onChanged: (newValue) {

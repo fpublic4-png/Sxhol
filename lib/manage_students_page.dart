@@ -141,7 +141,8 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isTeacherWithoutClass = _userRole == 'teacher' && _teacherClass == null;
+    final isTeacherWithoutClass =
+        _userRole == 'teacher' && _teacherClass == null;
     final canAddStudent = _userRole == 'admin' || !isTeacherWithoutClass;
 
     return Scaffold(
@@ -171,142 +172,134 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : isTeacherWithoutClass
-              ? const Center(
-                  child: Text('You are not assigned as a class teacher.'),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Student List',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'A list of all registered students.',
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                        ],
+          ? const Center(
+              child: Text('You are not assigned as a class teacher.'),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Student List',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: StreamBuilder<QuerySnapshot>(
-                        stream: _getStudentsStream(),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const Center(
-                                child: CircularProgressIndicator());
-                          }
-                          if (snapshot.hasError) {
-                            developer.log(
-                              'Error in students stream',
-                              name: 'myapp.manage_students',
-                              error: snapshot.error,
-                            );
-                            return const Center(
-                              child: Text('Something went wrong.'),
-                            );
-                          }
-                          if (!snapshot.hasData ||
-                              snapshot.data!.docs.isEmpty) {
-                            return const Center(
-                                child: Text('No students found.'));
-                          }
+                      SizedBox(height: 4),
+                      Text(
+                        'A list of all registered students.',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: _getStudentsStream(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        developer.log(
+                          'Error in students stream',
+                          name: 'myapp.manage_students',
+                          error: snapshot.error,
+                        );
+                        return const Center(
+                          child: Text('Something went wrong.'),
+                        );
+                      }
+                      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                        return const Center(child: Text('No students found.'));
+                      }
 
-                          final students = snapshot.data!.docs;
+                      final students = snapshot.data!.docs;
 
-                          return ListView.builder(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 8.0),
-                            itemCount: students.length,
-                            itemBuilder: (context, index) {
-                              final student = students[index];
-                              final studentData =
-                                  student.data() as Map<String, dynamic>;
-                              final className = studentData['class']?.toString();
+                      return ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        itemCount: students.length,
+                        itemBuilder: (context, index) {
+                          final student = students[index];
+                          final studentData =
+                              student.data() as Map<String, dynamic>;
+                          final className = studentData['class']?.toString();
 
-                              return Card(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 8.0,
-                                  vertical: 6.0,
-                                ),
-                                elevation: 3,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12.0),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12.0),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              studentData['name'] ??
-                                                  'No Name',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Email: ${studentData['email'] ?? 'N/A'}',
-                                            ),
-                                            Text(
-                                              'Phone: ${studentData['phone'] ?? 'N/A'}',
-                                            ),
-                                            Text(
-                                                'Class: ${className ?? 'N/A'}'),
-                                            Text(
-                                              'Section: ${studentData['section'] ?? 'N/A'}',
-                                            ),
-                                            Text(
-                                              'House: ${studentData['house'] ?? 'N/A'}',
-                                            ),
-                                          ],
+                          return Card(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 8.0,
+                              vertical: 6.0,
+                            ),
+                            elevation: 3,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.0),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          studentData['name'] ?? 'No Name',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                          ),
                                         ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.edit,
-                                          color: Colors.blueAccent,
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Email: ${studentData['email'] ?? 'N/A'}',
                                         ),
-                                        onPressed: () =>
-                                            _showEditStudentDialog(student),
-                                        tooltip: 'Edit Student',
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.delete,
-                                          color: Colors.redAccent,
+                                        Text(
+                                          'Phone: ${studentData['phone'] ?? 'N/A'}',
                                         ),
-                                        onPressed: () =>
-                                            _deleteStudent(student.id),
-                                        tooltip: 'Delete Student',
-                                      ),
-                                    ],
+                                        Text('Class: ${className ?? 'N/A'}'),
+                                        Text(
+                                          'Section: ${studentData['section'] ?? 'N/A'}',
+                                        ),
+                                        Text(
+                                          'House: ${studentData['house'] ?? 'N/A'}',
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.edit,
+                                      color: Colors.blueAccent,
+                                    ),
+                                    onPressed: () =>
+                                        _showEditStudentDialog(student),
+                                    tooltip: 'Edit Student',
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.delete,
+                                      color: Colors.redAccent,
+                                    ),
+                                    onPressed: () => _deleteStudent(student.id),
+                                    tooltip: 'Delete Student',
+                                  ),
+                                ],
+                              ),
+                            ),
                           );
                         },
-                      ),
-                    ),
-                  ],
+                      );
+                    },
+                  ),
                 ),
+              ],
+            ),
     );
   }
 
@@ -427,9 +420,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
       if (mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Student added successfully!'),
-          ),
+          const SnackBar(content: Text('Student added successfully!')),
         );
       }
     } catch (e, s) {
@@ -479,22 +470,23 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
                     : null,
               ),
               TextFormField(
-                  controller: _passwordController,
-                  obscureText: !_passwordVisible,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _passwordVisible
-                            ? Icons.visibility
-                            : Icons.visibility_off,
-                      ),
-                      onPressed: () =>
-                          setState(() => _passwordVisible = !_passwordVisible),
+                controller: _passwordController,
+                obscureText: !_passwordVisible,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _passwordVisible
+                          ? Icons.visibility
+                          : Icons.visibility_off,
                     ),
+                    onPressed: () =>
+                        setState(() => _passwordVisible = !_passwordVisible),
                   ),
-                  validator: (value) =>
-                      value!.isEmpty ? 'Please enter a password' : null),
+                ),
+                validator: (value) =>
+                    value!.isEmpty ? 'Please enter a password' : null,
+              ),
               TextFormField(
                 controller: _phoneController,
                 decoration: const InputDecoration(labelText: 'Phone'),
@@ -584,10 +576,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _addStudent,
-          child: const Text('Add'),
-        ),
+        ElevatedButton(onPressed: _addStudent, child: const Text('Add')),
       ],
     );
   }

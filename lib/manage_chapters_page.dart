@@ -78,7 +78,10 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
     } catch (e) {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error loading data: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Error loading data: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -88,7 +91,9 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
       try {
         final classParts = _selectedClass?.split('-');
         final className = classParts?[0];
-        final section = classParts != null && classParts.length > 1 ? classParts[1] : null;
+        final section = classParts != null && classParts.length > 1
+            ? classParts[1]
+            : null;
 
         await FirebaseFirestore.instance.collection('chapters').add({
           'name': _chapterNameController.text.trim(),
@@ -99,7 +104,10 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Chapter added successfully!'), backgroundColor: Colors.green),
+          const SnackBar(
+            content: Text('Chapter added successfully!'),
+            backgroundColor: Colors.green,
+          ),
         );
 
         _chapterNameController.clear();
@@ -111,7 +119,10 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         FocusScope.of(context).unfocus();
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to add chapter: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Failed to add chapter: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -119,13 +130,22 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
 
   Future<void> _deleteChapter(String docId) async {
     try {
-      await FirebaseFirestore.instance.collection('chapters').doc(docId).delete();
+      await FirebaseFirestore.instance
+          .collection('chapters')
+          .doc(docId)
+          .delete();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Chapter deleted successfully.'), backgroundColor: Colors.green),
+        const SnackBar(
+          content: Text('Chapter deleted successfully.'),
+          backgroundColor: Colors.green,
+        ),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error deleting chapter: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Error deleting chapter: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -150,24 +170,47 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildTextField(label: 'Chapter Name', controller: nameController, hint: 'Enter chapter name'),
+                  _buildTextField(
+                    label: 'Chapter Name',
+                    controller: nameController,
+                    hint: 'Enter chapter name',
+                  ),
                   const SizedBox(height: 16),
-                  _buildDropdown(label: 'Class', value: currentClass, items: _classes, hint: 'Select Class', onChanged: (val) => currentClass = val, validator: (val) => val == null ? 'Required' : null),
+                  _buildDropdown(
+                    label: 'Class',
+                    value: currentClass,
+                    items: _classes,
+                    hint: 'Select Class',
+                    onChanged: (val) => currentClass = val,
+                    validator: (val) => val == null ? 'Required' : null,
+                  ),
                   const SizedBox(height: 16),
-                  _buildDropdown(label: 'Subject', value: subject, items: _subjects, hint: 'Select Subject', onChanged: (val) => subject = val, validator: (val) => val == null ? 'Required' : null),
+                  _buildDropdown(
+                    label: 'Subject',
+                    value: subject,
+                    items: _subjects,
+                    hint: 'Select Subject',
+                    onChanged: (val) => subject = val,
+                    validator: (val) => val == null ? 'Required' : null,
+                  ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 if (editFormKey.currentState?.validate() ?? false) {
                   try {
-                     final classParts = currentClass?.split('-');
+                    final classParts = currentClass?.split('-');
                     final className = classParts?[0];
-                    final section = classParts != null && classParts.length > 1 ? classParts[1] : null;
+                    final section = classParts != null && classParts.length > 1
+                        ? classParts[1]
+                        : null;
 
                     await chapterDoc.reference.update({
                       'name': nameController.text.trim(),
@@ -177,11 +220,17 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
                     });
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Chapter updated successfully!'), backgroundColor: Colors.green),
+                      const SnackBar(
+                        content: Text('Chapter updated successfully!'),
+                        backgroundColor: Colors.green,
+                      ),
                     );
                   } catch (e) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to update chapter: $e'), backgroundColor: Colors.red),
+                      SnackBar(
+                        content: Text('Failed to update chapter: $e'),
+                        backgroundColor: Colors.red,
+                      ),
                     );
                   }
                 }
@@ -199,13 +248,20 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF0FAF6),
       appBar: AppBar(
-        title: const Text('Manage Chapters', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Manage Chapters',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)))
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+              ),
+            )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -213,7 +269,14 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
                 children: [
                   _buildChapterForm(),
                   const SizedBox(height: 32),
-                  const Text('Chapter List', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  const Text(
+                    'Chapter List',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _buildChapterList(),
                 ],
@@ -228,20 +291,48 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add New Chapter', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Add New Chapter',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 24),
-            _buildDropdown(label: 'Class', value: _selectedClass, items: _classes, hint: 'Select Class', onChanged: (val) => setState(() => _selectedClass = val), validator: (val) => val == null ? 'Please select a class' : null),
+            _buildDropdown(
+              label: 'Class',
+              value: _selectedClass,
+              items: _classes,
+              hint: 'Select Class',
+              onChanged: (val) => setState(() => _selectedClass = val),
+              validator: (val) => val == null ? 'Please select a class' : null,
+            ),
             const SizedBox(height: 16),
-            _buildDropdown(label: 'Subject', value: _selectedSubject, items: _subjects, hint: 'Select Subject', onChanged: (val) => setState(() => _selectedSubject = val), validator: (val) => val == null ? 'Please select a subject' : null),
+            _buildDropdown(
+              label: 'Subject',
+              value: _selectedSubject,
+              items: _subjects,
+              hint: 'Select Subject',
+              onChanged: (val) => setState(() => _selectedSubject = val),
+              validator: (val) =>
+                  val == null ? 'Please select a subject' : null,
+            ),
             const SizedBox(height: 16),
-            _buildTextField(label: 'Chapter Name', controller: _chapterNameController, hint: 'e.g., Introduction to Algebra'),
+            _buildTextField(
+              label: 'Chapter Name',
+              controller: _chapterNameController,
+              hint: 'e.g., Introduction to Algebra',
+            ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -253,7 +344,9 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
                   backgroundColor: Colors.green,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   textStyle: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -264,11 +357,21 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
     );
   }
 
-  Widget _buildTextField({required String label, required TextEditingController controller, required String hint}) {
+  Widget _buildTextField({
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -276,32 +379,61 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
             hintText: hint,
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
           ),
-          validator: (value) => (value == null || value.trim().isEmpty) ? 'This field cannot be empty' : null,
+          validator: (value) => (value == null || value.trim().isEmpty)
+              ? 'This field cannot be empty'
+              : null,
         ),
       ],
     );
   }
 
-  Widget _buildDropdown({required String label, String? value, required List<String> items, required String hint, required ValueChanged<String?> onChanged, FormFieldValidator<String>? validator}) {
+  Widget _buildDropdown({
+    required String label,
+    String? value,
+    required List<String> items,
+    required String hint,
+    required ValueChanged<String?> onChanged,
+    FormFieldValidator<String>? validator,
+  }) {
     final dropdownValue = value != null && items.contains(value) ? value : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: dropdownValue,
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
+            ),
           ),
           hint: Text(hint),
-          items: items.map((i) => DropdownMenuItem(value: i, child: Text(i))).toList(),
+          items: items
+              .map((i) => DropdownMenuItem(value: i, child: Text(i)))
+              .toList(),
           onChanged: onChanged,
           validator: validator,
           isExpanded: true,
@@ -315,7 +447,13 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
@@ -324,13 +462,34 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: Padding(padding: EdgeInsets.all(48.0), child: CircularProgressIndicator()));
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(48.0),
+                child: CircularProgressIndicator(),
+              ),
+            );
           }
           if (snapshot.hasError) {
-            return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text("An error occurred.", style: const TextStyle(color: Colors.red))));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  "An error occurred.",
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            );
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Padding(padding: EdgeInsets.all(48.0), child: Text('No chapters found.', style: TextStyle(color: Colors.grey))));
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(48.0),
+                child: Text(
+                  'No chapters found.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+            );
           }
 
           final chapters = snapshot.data!.docs;
@@ -355,12 +514,20 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.edit, color: Colors.blueGrey, size: 20),
+                      icon: const Icon(
+                        Icons.edit,
+                        color: Colors.blueGrey,
+                        size: 20,
+                      ),
                       tooltip: 'Edit',
                       onPressed: () => _showEditChapterDialog(doc),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20),
+                      icon: const Icon(
+                        Icons.delete,
+                        color: Colors.redAccent,
+                        size: 20,
+                      ),
                       tooltip: 'Delete',
                       onPressed: () => _deleteChapter(doc.id),
                     ),

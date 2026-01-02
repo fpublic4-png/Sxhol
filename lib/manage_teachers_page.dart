@@ -4,8 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class ManageTeachersPage extends StatelessWidget {
   const ManageTeachersPage({super.key});
 
-  void _showAddTeacherDialog(
-      {required BuildContext context, DocumentSnapshot? teacher}) {
+  void _showAddTeacherDialog({
+    required BuildContext context,
+    DocumentSnapshot? teacher,
+  }) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -17,14 +19,14 @@ class ManageTeachersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Manage Teachers'),
-      ),
+      appBar: AppBar(title: const Text('Manage Teachers')),
       body: Column(
         children: [
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance.collection('teachers').snapshots(),
+              stream: FirebaseFirestore.instance
+                  .collection('teachers')
+                  .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const Center(child: Text('Something went wrong'));
@@ -64,7 +66,9 @@ class ManageTeachersPage extends StatelessWidget {
 
                     return Card(
                       margin: const EdgeInsets.symmetric(
-                          horizontal: 16.0, vertical: 8.0),
+                        horizontal: 16.0,
+                        vertical: 8.0,
+                      ),
                       elevation: 4,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -96,18 +100,14 @@ class ManageTeachersPage extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(
-                                Icons.edit,
-                                color: Colors.green,
-                              ),
+                              icon: const Icon(Icons.edit, color: Colors.green),
                               onPressed: () => _showAddTeacherDialog(
-                                  context: context, teacher: teacher),
+                                context: context,
+                                teacher: teacher,
+                              ),
                             ),
                             IconButton(
-                              icon: const Icon(
-                                Icons.delete,
-                                color: Colors.red,
-                              ),
+                              icon: const Icon(Icons.delete, color: Colors.red),
                               onPressed: () async {
                                 await FirebaseFirestore.instance
                                     .collection('teachers')
@@ -171,7 +171,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
     '9',
     '10',
     '11',
-    '12'
+    '12',
   ];
   final List<String> _sections = ['A', 'B', 'C', 'D', 'E'];
 
@@ -201,10 +201,12 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
       final rawClassesTaught = data['classes_taught'] as Map? ?? {};
       _classesTaught = rawClassesTaught.map((key, value) {
         final sectionList = (value as List? ?? [])
-            .map((section) => section
-                .toString()
-                .replaceAll('Section ', '')
-                .replaceAll('Sec ', ''))
+            .map(
+              (section) => section
+                  .toString()
+                  .replaceAll('Section ', '')
+                  .replaceAll('Sec ', ''),
+            )
             .toList()
             .cast<String>();
         return MapEntry(key.toString(), sectionList);
@@ -236,7 +238,8 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
               TextFormField(
                 controller: _teacherIdController,
                 decoration: const InputDecoration(labelText: 'Teacher ID'),
-                validator: (value) => value!.isEmpty ? 'Enter a teacher ID' : null,
+                validator: (value) =>
+                    value!.isEmpty ? 'Enter a teacher ID' : null,
               ),
               TextFormField(
                 controller: _nameController,
@@ -246,16 +249,16 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
               TextFormField(
                 controller: _emailController,
                 decoration: const InputDecoration(labelText: 'Email'),
-                validator: (value) =>
-                    value!.isEmpty || !value.contains('@')
-                        ? 'Enter a valid email'
-                        : null,
+                validator: (value) => value!.isEmpty || !value.contains('@')
+                    ? 'Enter a valid email'
+                    : null,
               ),
               TextFormField(
                 controller: _passwordController,
                 decoration: const InputDecoration(labelText: 'Password'),
                 obscureText: true,
-                validator: (value) => value!.isEmpty ? 'Enter a password' : null,
+                validator: (value) =>
+                    value!.isEmpty ? 'Enter a password' : null,
               ),
               TextFormField(
                 controller: _phoneController,
@@ -273,22 +276,27 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Classes and Sections Taught',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Classes and Sections Taught',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               ..._classes.map((className) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(className,
-                        style: const TextStyle(fontWeight: FontWeight.w500)),
+                    Text(
+                      className,
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
                     Wrap(
                       children: _sections.map((section) {
                         return Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Checkbox(
-                              value: (_classesTaught[className] ?? [])
-                                  .contains(section),
+                              value: (_classesTaught[className] ?? []).contains(
+                                section,
+                              ),
                               onChanged: (value) {
                                 setState(() {
                                   if (value!) {
@@ -388,8 +396,9 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel')),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
         ElevatedButton(
           onPressed: () async {
             if (_formKey.currentState!.validate()) {
@@ -410,10 +419,12 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
                 'classes_taught': _classesTaught,
                 'house': _selectedHouse,
                 'isClassTeacher': _isClassTeacher,
-                'classTeacherClass':
-                    _isClassTeacher ? _classTeacherClass : null,
-                'classTeacherSection':
-                    _isClassTeacher ? _classTeacherSection : null,
+                'classTeacherClass': _isClassTeacher
+                    ? _classTeacherClass
+                    : null,
+                'classTeacherSection': _isClassTeacher
+                    ? _classTeacherSection
+                    : null,
               };
 
               if (widget.teacher == null) {

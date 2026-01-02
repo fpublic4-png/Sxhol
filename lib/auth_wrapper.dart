@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:myapp/student_dashboard.dart';
-import 'package:myapp/teacher_dashboard.dart';
-import 'package:myapp/admin_dashboard.dart';
-import 'package:myapp/login_page.dart';
 
 class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
@@ -59,7 +55,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
     return const Scaffold(
       body: Center(
         child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.green)),
+          valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+        ),
       ),
     );
   }

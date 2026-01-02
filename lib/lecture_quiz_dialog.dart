@@ -16,7 +16,9 @@ class LectureQuestion {
   factory LectureQuestion.fromMap(Map<String, dynamic> map) {
     return LectureQuestion(
       question: map['question'] ?? 'No question text',
-      options: List<String>.from(map['options']?.map((e) => e.toString()) ?? []),
+      options: List<String>.from(
+        map['options']?.map((e) => e.toString()) ?? [],
+      ),
       correctOption: map['correctOption'],
     );
   }
@@ -62,12 +64,14 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
           isCorrect = selectedAnswerIndex == question.correctOption;
         } else if (question.correctOption is String) {
           // If it's a string, find its index in the options list
-          int correctOptionIndex = question.options.indexOf(question.correctOption as String);
+          int correctOptionIndex = question.options.indexOf(
+            question.correctOption as String,
+          );
           if (correctOptionIndex != -1) {
             isCorrect = selectedAnswerIndex == correctOptionIndex;
           }
         }
-        
+
         if (isCorrect) {
           score++;
         }
@@ -76,15 +80,19 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
 
     try {
       // Create a new document in the 'student_quiz_submissions' collection
-      await FirebaseFirestore.instance.collection('student_quiz_submissions').add({
-        'studentId': widget.studentId,
-        'lectureId': widget.lectureId,
-        'chapter': widget.chapter,
-        'score': score,
-        'totalQuestions': widget.questions.length,
-        'answers': _answers.map((key, value) => MapEntry(key.toString(), value)),
-        'submittedAt': FieldValue.serverTimestamp(),
-      });
+      await FirebaseFirestore.instance
+          .collection('student_quiz_submissions')
+          .add({
+            'studentId': widget.studentId,
+            'lectureId': widget.lectureId,
+            'chapter': widget.chapter,
+            'score': score,
+            'totalQuestions': widget.questions.length,
+            'answers': _answers.map(
+              (key, value) => MapEntry(key.toString(), value),
+            ),
+            'submittedAt': FieldValue.serverTimestamp(),
+          });
 
       developer.log(
         'Quiz submission saved to student_quiz_submissions for lecture ${widget.lectureId}',
@@ -97,7 +105,9 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
         // Show a SnackBar with the score
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Quiz submitted! You got $score out of ${widget.questions.length} correct.'),
+            content: Text(
+              'Quiz submitted! You got $score out of ${widget.questions.length} correct.',
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -111,7 +121,9 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to submit quiz. Please try again.')),
+          const SnackBar(
+            content: Text('Failed to submit quiz. Please try again.'),
+          ),
         );
       }
     } finally {
@@ -129,7 +141,9 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
     final isLastPage = _currentPage == widget.questions.length - 1;
 
     return AlertDialog(
-      title: Text('Quiz: Question ${_currentPage + 1}/${widget.questions.length}'),
+      title: Text(
+        'Quiz: Question ${_currentPage + 1}/${widget.questions.length}',
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -159,7 +173,8 @@ class _LectureQuizDialogState extends State<LectureQuizDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, false), // Return false on attempt later
+          onPressed: () =>
+              Navigator.pop(context, false), // Return false on attempt later
           child: const Text('Attempt Later'),
         ),
         if (_currentPage > 0)

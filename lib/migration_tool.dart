@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:developer' as developer;
@@ -86,7 +85,12 @@ class _MigrationToolState extends State<MigrationTool> {
       setState(() {
         _status = 'Error during migration: $e';
       });
-      developer.log('Migration Error', name: 'myapp.migration', error: e, stackTrace: s);
+      developer.log(
+        'Migration Error',
+        name: 'myapp.migration',
+        error: e,
+        stackTrace: s,
+      );
     } finally {
       setState(() {
         _isMigrating = false;
@@ -120,7 +124,10 @@ class _MigrationToolState extends State<MigrationTool> {
                   onPressed: _runMigration,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
-                    padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 30,
+                      vertical: 15,
+                    ),
                     textStyle: const TextStyle(fontSize: 18),
                   ),
                 ),
@@ -138,7 +145,10 @@ class _MigrationToolState extends State<MigrationTool> {
                   const Text(
                     'You can now close this. The fix will be finalized.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
               ],
             ],

@@ -74,7 +74,9 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
         if (mounted) {
           setState(() {
             _classSections = classSections;
-            _homeworkStream = FirebaseFirestore.instance.collection('homework').snapshots();
+            _homeworkStream = FirebaseFirestore.instance
+                .collection('homework')
+                .snapshots();
             _isLoading = false;
           });
         }
@@ -85,13 +87,20 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading data: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error loading data: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
   }
 
-  Future<void> _selectDueDate(BuildContext context, {DateTime? initialDate, ValueChanged<DateTime>? onDateSelected}) async {
+  Future<void> _selectDueDate(
+    BuildContext context, {
+    DateTime? initialDate,
+    ValueChanged<DateTime>? onDateSelected,
+  }) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: initialDate ?? DateTime.now(),
@@ -107,7 +116,10 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
     if (_formKey.currentState?.validate() ?? false) {
       if (_selectedClassSection == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select a class.'), backgroundColor: Colors.red),
+          const SnackBar(
+            content: Text('Please select a class.'),
+            backgroundColor: Colors.red,
+          ),
         );
         return;
       }
@@ -127,7 +139,10 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Homework sent successfully!'), backgroundColor: Colors.green),
+          const SnackBar(
+            content: Text('Homework sent successfully!'),
+            backgroundColor: Colors.green,
+          ),
         );
 
         _formKey.currentState?.reset();
@@ -143,7 +158,10 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
         FocusScope.of(context).unfocus();
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send homework: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Failed to send homework: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -157,13 +175,22 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
 
   Future<void> _deleteHomework(String docId) async {
     try {
-      await FirebaseFirestore.instance.collection('homework').doc(docId).delete();
+      await FirebaseFirestore.instance
+          .collection('homework')
+          .doc(docId)
+          .delete();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Homework deleted successfully.'), backgroundColor: Colors.green),
+        const SnackBar(
+          content: Text('Homework deleted successfully.'),
+          backgroundColor: Colors.green,
+        ),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error deleting homework: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Error deleting homework: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -190,26 +217,51 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildTextField(label: 'Title', controller: titleController, hint: 'Enter title'),
+                  _buildTextField(
+                    label: 'Title',
+                    controller: titleController,
+                    hint: 'Enter title',
+                  ),
                   const SizedBox(height: 16),
-                  _buildTextField(label: 'Description', controller: descController, hint: 'Enter description', maxLines: 3),
+                  _buildTextField(
+                    label: 'Description',
+                    controller: descController,
+                    hint: 'Enter description',
+                    maxLines: 3,
+                  ),
                   const SizedBox(height: 16),
-                   _buildDropdown(label: 'Class', value: classSection, items: _classSections, hint: 'Select Class', onChanged: (val) => classSection = val, validator: (val) => val == null ? 'Required' : null),
+                  _buildDropdown(
+                    label: 'Class',
+                    value: classSection,
+                    items: _classSections,
+                    hint: 'Select Class',
+                    onChanged: (val) => classSection = val,
+                    validator: (val) => val == null ? 'Required' : null,
+                  ),
                   const SizedBox(height: 16),
                   _buildDateField(
                     label: 'Due Date',
                     controller: dueDateController,
-                    onTap: () => _selectDueDate(context, initialDate: dueDate, onDateSelected: (pickedDate) {
-                      dueDate = pickedDate;
-                      dueDateController.text = DateFormat('yyyy-MM-dd').format(pickedDate);
-                    }),
+                    onTap: () => _selectDueDate(
+                      context,
+                      initialDate: dueDate,
+                      onDateSelected: (pickedDate) {
+                        dueDate = pickedDate;
+                        dueDateController.text = DateFormat(
+                          'yyyy-MM-dd',
+                        ).format(pickedDate);
+                      },
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () async {
                 if (editFormKey.currentState?.validate() ?? false) {
@@ -224,11 +276,17 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
                     });
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Homework updated successfully!'), backgroundColor: Colors.green),
+                      const SnackBar(
+                        content: Text('Homework updated successfully!'),
+                        backgroundColor: Colors.green,
+                      ),
                     );
                   } catch (e) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to update: $e'), backgroundColor: Colors.red),
+                      SnackBar(
+                        content: Text('Failed to update: $e'),
+                        backgroundColor: Colors.red,
+                      ),
                     );
                   }
                 }
@@ -246,13 +304,20 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF0FAF6),
       appBar: AppBar(
-        title: const Text('Send Homework', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Send Homework',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)))
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+              ),
+            )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -260,7 +325,14 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
                 children: [
                   _buildAssignmentCard(),
                   const SizedBox(height: 32),
-                  const Text('Homework History', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  const Text(
+                    'Homework History',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _buildHistoryFilterCard(),
                   const SizedBox(height: 16),
@@ -277,29 +349,67 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Assignment Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Assignment Details',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
-            const Text('Fill out the details below to assign homework to a class.', style: TextStyle(color: Colors.grey, fontSize: 14)),
+            const Text(
+              'Fill out the details below to assign homework to a class.',
+              style: TextStyle(color: Colors.grey, fontSize: 14),
+            ),
             const SizedBox(height: 24),
-            _buildTextField(label: 'Homework Title', controller: _titleController, hint: 'e.g., Algebra Chapter 5 Practice'),
+            _buildTextField(
+              label: 'Homework Title',
+              controller: _titleController,
+              hint: 'e.g., Algebra Chapter 5 Practice',
+            ),
             const SizedBox(height: 16),
-            _buildTextField(label: 'Description', controller: _descriptionController, hint: 'Complete exercises 1-10 on page 56.', maxLines: 3),
+            _buildTextField(
+              label: 'Description',
+              controller: _descriptionController,
+              hint: 'Complete exercises 1-10 on page 56.',
+              maxLines: 3,
+            ),
             const SizedBox(height: 16),
-            _buildDropdown(label: 'Class & Section', value: _selectedClassSection, items: _classSections, hint: 'Select a class', onChanged: (val) => setState(() => _selectedClassSection = val), validator: (val) => val == null ? 'Please select a class' : null),
+            _buildDropdown(
+              label: 'Class & Section',
+              value: _selectedClassSection,
+              items: _classSections,
+              hint: 'Select a class',
+              onChanged: (val) => setState(() => _selectedClassSection = val),
+              validator: (val) => val == null ? 'Please select a class' : null,
+            ),
             const SizedBox(height: 16),
-            _buildDateField(label: 'Due Date', controller: _dueDateController, onTap: () => _selectDueDate(context, initialDate: _selectedDueDate, onDateSelected: (date) {
-              setState(() {
-                _selectedDueDate = date;
-                _dueDateController.text = DateFormat('yyyy-MM-dd').format(date);
-              });
-            })),
+            _buildDateField(
+              label: 'Due Date',
+              controller: _dueDateController,
+              onTap: () => _selectDueDate(
+                context,
+                initialDate: _selectedDueDate,
+                onDateSelected: (date) {
+                  setState(() {
+                    _selectedDueDate = date;
+                    _dueDateController.text = DateFormat(
+                      'yyyy-MM-dd',
+                    ).format(date);
+                  });
+                },
+              ),
+            ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -311,7 +421,9 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
                   backgroundColor: Colors.green,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   textStyle: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -328,12 +440,21 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.08), blurRadius: 8, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Filter History", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const Text(
+            "Filter History",
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 16),
           _buildDropdown(
             label: 'Class',
@@ -351,17 +472,28 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
               label: const Text('Clear Filter'),
               style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
             ),
-          )
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTextField({required String label, required TextEditingController controller, required String hint, int maxLines = 1}) {
+  Widget _buildTextField({
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+    int maxLines = 1,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -370,11 +502,19 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
             hintText: hint,
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return 'This field cannot be empty';
+            if (value == null || value.trim().isEmpty) {
+              return 'This field cannot be empty';
+            }
             return null;
           },
         ),
@@ -382,24 +522,45 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
     );
   }
 
-  Widget _buildDropdown({required String label, String? value, required List<String> items, required String hint, required ValueChanged<String?> onChanged, FormFieldValidator<String>? validator}) {
+  Widget _buildDropdown({
+    required String label,
+    String? value,
+    required List<String> items,
+    required String hint,
+    required ValueChanged<String?> onChanged,
+    FormFieldValidator<String>? validator,
+  }) {
     final dropdownValue = value != null && items.contains(value) ? value : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: dropdownValue,
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
+            ),
           ),
           hint: Text(hint),
-          items: items.map((i) => DropdownMenuItem(value: i, child: Text(i))).toList(),
+          items: items
+              .map((i) => DropdownMenuItem(value: i, child: Text(i)))
+              .toList(),
           onChanged: onChanged,
           validator: validator,
           isExpanded: true,
@@ -408,11 +569,21 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
     );
   }
 
-  Widget _buildDateField({required String label, required TextEditingController controller, VoidCallback? onTap}) {
+  Widget _buildDateField({
+    required String label,
+    required TextEditingController controller,
+    VoidCallback? onTap,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -420,13 +591,24 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
           onTap: onTap,
           decoration: InputDecoration(
             hintText: 'Pick a date',
-            prefixIcon: const Icon(Icons.calendar_today_outlined, color: Colors.grey),
+            prefixIcon: const Icon(
+              Icons.calendar_today_outlined,
+              color: Colors.grey,
+            ),
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
           ),
-          validator: (value) => (value == null || value.isEmpty) ? 'Please pick a due date' : null,
+          validator: (value) => (value == null || value.isEmpty)
+              ? 'Please pick a due date'
+              : null,
         ),
       ],
     );
@@ -437,23 +619,52 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: StreamBuilder<QuerySnapshot>(
         stream: _homeworkStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Padding(padding: EdgeInsets.all(48.0), child: Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green))));
+            return const Padding(
+              padding: EdgeInsets.all(48.0),
+              child: Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+                ),
+              ),
+            );
           }
           if (snapshot.hasError) {
-            return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text("An error occurred: ${snapshot.error}", style: const TextStyle(color: Colors.red))));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  "An error occurred: ${snapshot.error}",
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            );
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return Column(
               children: [
                 _buildHistoryTableHeader(),
                 const Divider(height: 1),
-                const Padding(padding: EdgeInsets.symmetric(vertical: 48.0), child: Center(child: Text('You have not assigned any homework yet.', style: TextStyle(color: Colors.grey)))),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48.0),
+                  child: Center(
+                    child: Text(
+                      'You have not assigned any homework yet.',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ),
+                ),
               ],
             );
           }
@@ -475,7 +686,9 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
 
           final filteredHomework = allHomework.where((doc) {
             final data = doc.data() as Map<String, dynamic>?;
-            final classMatch = _filterClassSection == null || '${data?['class']}-${data?['section']}' == _filterClassSection;
+            final classMatch =
+                _filterClassSection == null ||
+                '${data?['class']}-${data?['section']}' == _filterClassSection;
             return classMatch;
           }).toList();
 
@@ -486,10 +699,13 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
                 const Divider(height: 1),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 48.0),
-                  child: Center(child: Text(
-                    _filterClassSection == null ? 'You have not assigned any homework yet.' : 'No homework matches the selected filter.',
-                    style: const TextStyle(color: Colors.grey)
-                    )
+                  child: Center(
+                    child: Text(
+                      _filterClassSection == null
+                          ? 'You have not assigned any homework yet.'
+                          : 'No homework matches the selected filter.',
+                      style: const TextStyle(color: Colors.grey),
+                    ),
                   ),
                 ),
               ],
@@ -512,19 +728,47 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
                   final className = hw?['class'] as String? ?? 'N/A';
                   final section = hw?['section'] as String? ?? '';
                   final dueDate = hw?['dueDate'] as String? ?? 'N/A';
-                  
+
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 4.0,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(flex: 3, child: Text(title)),
-                        Expanded(flex: 2, child: Center(child: Text('$className-$section'))),
+                        Expanded(
+                          flex: 2,
+                          child: Center(child: Text('$className-$section')),
+                        ),
                         Expanded(flex: 2, child: Center(child: Text(dueDate))),
-                        Expanded(flex: 2, child: Row( mainAxisAlignment: MainAxisAlignment.center, children: [ 
-                          IconButton(icon: const Icon(Icons.edit, color: Colors.blueGrey, size: 20), tooltip: 'Edit', onPressed: () => _showEditHomeworkDialog(doc)),
-                          IconButton(icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20), tooltip: 'Delete', onPressed: () => _deleteHomework(doc.id)),
-                         ],),),
+                        Expanded(
+                          flex: 2,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.edit,
+                                  color: Colors.blueGrey,
+                                  size: 20,
+                                ),
+                                tooltip: 'Edit',
+                                onPressed: () => _showEditHomeworkDialog(doc),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.redAccent,
+                                  size: 20,
+                                ),
+                                tooltip: 'Delete',
+                                onPressed: () => _deleteHomework(doc.id),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -543,10 +787,52 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: const [
-          Expanded(flex: 3, child: Text('Title', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54))),
-          Expanded(flex: 2, child: Center(child: Text('Class', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
-          Expanded(flex: 2, child: Center(child: Text('Due Date', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
-          Expanded(flex: 2, child: Center(child: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)))),
+          Expanded(
+            flex: 3,
+            child: Text(
+              'Title',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Center(
+              child: Text(
+                'Class',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Center(
+              child: Text(
+                'Due Date',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Center(
+              child: Text(
+                'Actions',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

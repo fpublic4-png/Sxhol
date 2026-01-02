@@ -50,27 +50,39 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading data: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error loading data: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
   }
-  
+
   Future<void> _deleteTest(String testId) async {
     try {
       await FirebaseFirestore.instance.collection('tests').doc(testId).delete();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Test deleted successfully.'), backgroundColor: Colors.green),
+        const SnackBar(
+          content: Text('Test deleted successfully.'),
+          backgroundColor: Colors.green,
+        ),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error deleting test: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Error deleting test: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
 
   void _navigateToCreateTestPage() {
-    Navigator.push(context, MaterialPageRoute(builder: (context) => const CreateTestPage()));
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const CreateTestPage()),
+    );
   }
 
   @override
@@ -78,7 +90,10 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF0FAF6),
       appBar: AppBar(
-        title: const Text('Manage Tests', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Manage Tests',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
@@ -92,7 +107,9 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           ),
@@ -101,8 +118,8 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _teacherId == null
-              ? const Center(child: Text('Could not find teacher information.'))
-              : _buildTestHistoryCard(),
+          ? const Center(child: Text('Could not find teacher information.'))
+          : _buildTestHistoryCard(),
     );
   }
 
@@ -118,9 +135,15 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Test History', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text(
+                'Test History',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 4),
-              const Text('A list of tests you have created.', style: TextStyle(color: Colors.grey)),
+              const Text(
+                'A list of tests you have created.',
+                style: TextStyle(color: Colors.grey),
+              ),
               const SizedBox(height: 16),
               _buildHeaderRow(),
               const Divider(),
@@ -141,13 +164,16 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
                       return const Center(
                         child: Padding(
                           padding: EdgeInsets.symmetric(vertical: 40.0),
-                          child: Text('You have not created any tests yet.', style: TextStyle(color: Colors.grey, fontSize: 16)),
+                          child: Text(
+                            'You have not created any tests yet.',
+                            style: TextStyle(color: Colors.grey, fontSize: 16),
+                          ),
                         ),
                       );
                     }
 
                     final tests = snapshot.data!.docs;
-                    
+
                     // Sort manually to avoid Firestore query issues
                     tests.sort((a, b) {
                       final aData = a.data() as Map<String, dynamic>;
@@ -162,7 +188,8 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
 
                     return ListView.separated(
                       itemCount: tests.length,
-                      separatorBuilder: (context, index) => const Divider(height: 1),
+                      separatorBuilder: (context, index) =>
+                          const Divider(height: 1),
                       itemBuilder: (context, index) {
                         final doc = tests[index];
                         final test = doc.data() as Map<String, dynamic>? ?? {};
@@ -180,7 +207,10 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
   }
 
   Widget _buildHeaderRow() {
-    const headerStyle = TextStyle(fontWeight: FontWeight.w600, color: Colors.black54);
+    const headerStyle = TextStyle(
+      fontWeight: FontWeight.w600,
+      color: Colors.black54,
+    );
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
       child: Row(
@@ -189,8 +219,22 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
           Expanded(flex: 2, child: Text('Class', style: headerStyle)),
           Expanded(flex: 3, child: Text('Subject', style: headerStyle)),
           Expanded(flex: 2, child: Text('Date', style: headerStyle)),
-          Expanded(flex: 2, child: Text('Questions', style: headerStyle, textAlign: TextAlign.center)),
-          Expanded(flex: 2, child: Text('Actions', style: headerStyle, textAlign: TextAlign.center)),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Questions',
+              style: headerStyle,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(
+              'Actions',
+              style: headerStyle,
+              textAlign: TextAlign.center,
+            ),
+          ),
         ],
       ),
     );
@@ -198,7 +242,7 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
 
   Widget _buildTestRow(String docId, Map<String, dynamic> test) {
     final questionCount = (test['questions'] as List?)?.length ?? 0;
-    
+
     String formattedDate = 'N/A';
     if (test['date'] != null) {
       try {
@@ -216,10 +260,16 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
       child: Row(
         children: [
           Expanded(flex: 3, child: Text(test['title'] ?? 'N/A')),
-          Expanded(flex: 2, child: Text("${test['class'] ?? ''}-${test['section'] ?? ''}")),
+          Expanded(
+            flex: 2,
+            child: Text("${test['class'] ?? ''}-${test['section'] ?? ''}"),
+          ),
           Expanded(flex: 3, child: Text(test['subject'] ?? 'N/A')),
           Expanded(flex: 2, child: Text(formattedDate)),
-          Expanded(flex: 2, child: Center(child: Text(questionCount.toString()))),
+          Expanded(
+            flex: 2,
+            child: Center(child: Text(questionCount.toString())),
+          ),
           Expanded(
             flex: 2,
             child: Center(
@@ -241,8 +291,12 @@ class _ManageTestsPageState extends State<ManageTestsPage> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Delete Test'),
-          content: const Text('Are you sure you want to delete this test? This action cannot be undone.'),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          content: const Text(
+            'Are you sure you want to delete this test? This action cannot be undone.',
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           actions: <Widget>[
             TextButton(
               child: const Text('Cancel'),

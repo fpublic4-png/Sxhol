@@ -5,7 +5,11 @@ class VideoPlayerPage extends StatefulWidget {
   final String videoUrl;
   final String title;
 
-  const VideoPlayerPage({super.key, required this.videoUrl, required this.title});
+  const VideoPlayerPage({
+    super.key,
+    required this.videoUrl,
+    required this.title,
+  });
 
   @override
   State<VideoPlayerPage> createState() => _VideoPlayerPageState();
@@ -43,9 +47,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
     final embedUrl = _getYouTubeEmbedUrl(widget.videoUrl);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
-      ),
+      appBar: AppBar(title: Text(widget.title)),
       body: Column(
         children: [
           if (_progress < 1.0) LinearProgressIndicator(value: _progress),
@@ -62,9 +64,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
                 crossPlatform: InAppWebViewOptions(
                   mediaPlaybackRequiresUserGesture: false,
                 ),
-                android: AndroidInAppWebViewOptions(
-                  useHybridComposition: true,
-                ),
+                android: AndroidInAppWebViewOptions(useHybridComposition: true),
                 ios: IOSInAppWebViewOptions(),
               ),
               onWebViewCreated: (controller) {

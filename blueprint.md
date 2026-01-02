@@ -25,13 +25,8 @@ The application follows a clean and modern design aesthetic, with a user-friendl
 *   **Student Profile Page:** A dedicated page where students can view their personal and guardian information, upload a profile picture, and log out of the application.
 *   **Advanced Notification Pop-up:** A pop-up dialog that appears when the notification bell is clicked, with separate tabs for "Notifications" and "Homework." It fetches and displays messages from Firestore using a robust, multi-query approach that ensures all relevant information is displayed correctly and efficiently.
 *   **Chapter Details Page:** A redesigned page that displays lectures, notes, and practice questions for a selected chapter, featuring a custom-styled tab bar and visually appealing content lists.
+*   **Detailed Attendance Report:** An expandable card on the student dashboard that displays a comprehensive attendance report. It includes statistics for total, present, absent, and leave days, along with a calendar view where dates are color-coded based on the student's attendance status, fetched directly from Firestore.
 
-### Current Plan: Correct Data Fetching Logic for Study Materials
+### Current Plan
 
-*   **Objective:** To correctly fetch and display notes and practice questions on the `ChapterDetailsPage` by aligning the code with the actual Firestore database structure.
-*   **Steps:**
-    1.  **Correct Collection and Field:** The code was updated to query the `study_material` collection and filter documents based on the `type` field, as per the correct database schema.
-    2.  **Use Correct Field Values:** The filtering logic was corrected to use the exact string values stored in the database: `notes` for notes and `practice question` for practice questions.
-    3.  **Refine Data Fetching:** The implementation now uses a more robust, non-streaming `FutureBuilder` approach to fetch all data once, which simplifies the logic and avoids potential issues with Firestore indexes.
-    4.  **Fix Deprecations:** Deprecated methods such as `canLaunch`, `launch`, and `withOpacity` were replaced with their modern equivalents (`canLaunchUrl`, `launchUrl`, and `withAlpha()`).
-    5.  **Update `blueprint.md`:** The blueprint was updated to accurately document the corrected data fetching strategy and the resolution of the critical bug.
+The next step is to continue building out the features for the student, teacher, and admin roles, including assignment submission, grading, and content management.

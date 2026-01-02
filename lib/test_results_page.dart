@@ -49,7 +49,7 @@ class _TestResultsPageState extends State<TestResultsPage> {
         final teacherData = teacherQuery.docs.first.data();
         // Correctly read the 'classTeacherClass' field
         final className = teacherData['classTeacherClass'] as String?;
-        
+
         if (mounted) {
           if (className != null && className.isNotEmpty) {
             setState(() {
@@ -57,9 +57,10 @@ class _TestResultsPageState extends State<TestResultsPage> {
               _status = _PageStatus.ready;
             });
           } else {
-             setState(() {
+            setState(() {
               _status = _PageStatus.error;
-              _errorMessage = 'Class not assigned for this teacher in the database.';
+              _errorMessage =
+                  'Class not assigned for this teacher in the database.';
             });
           }
         }
@@ -72,21 +73,19 @@ class _TestResultsPageState extends State<TestResultsPage> {
         }
       }
     } catch (e) {
-       if (mounted) {
-          setState(() {
-            _status = _PageStatus.error;
-            _errorMessage = 'An error occurred while fetching data: $e';
-          });
-        }
+      if (mounted) {
+        setState(() {
+          _status = _PageStatus.error;
+          _errorMessage = 'An error occurred while fetching data: $e';
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Test Results'),
-      ),
+      appBar: AppBar(title: const Text('Test Results')),
       body: _buildBody(),
     );
   }
@@ -108,52 +107,55 @@ class _TestResultsPageState extends State<TestResultsPage> {
         );
       case _PageStatus.ready:
         return StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('tests')
-                // Use the fetched class name for the query
-                .where('class', isEqualTo: _class)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return Center(child: Text('Error: ${snapshot.error}'));
-              }
-              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                return Center(child: Text('No tests found for class: $_class'));
-              }
+          stream: FirebaseFirestore.instance
+              .collection('tests')
+              // Use the fetched class name for the query
+              .where('class', isEqualTo: _class)
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            }
+            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+              return Center(child: Text('No tests found for class: $_class'));
+            }
 
-              final tests = snapshot.data!.docs;
+            final tests = snapshot.data!.docs;
 
-              return ListView.builder(
-                itemCount: tests.length,
-                itemBuilder: (context, index) {
-                  final test = tests[index];
-                  final testData = test.data() as Map<String, dynamic>;
+            return ListView.builder(
+              itemCount: tests.length,
+              itemBuilder: (context, index) {
+                final test = tests[index];
+                final testData = test.data() as Map<String, dynamic>;
 
-                  return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-                    child: ListTile(
-                      title: Text(testData['title'] ?? 'No Title'),
-                      subtitle: Text('Subject: ${testData['subject'] ?? 'N/A'}'),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => TestResultDetailsPage(
-                              testId: test.id,
-                              className: _class!,
-                            ),
+                return Card(
+                  margin: const EdgeInsets.symmetric(
+                    vertical: 8.0,
+                    horizontal: 16.0,
+                  ),
+                  child: ListTile(
+                    title: Text(testData['title'] ?? 'No Title'),
+                    subtitle: Text('Subject: ${testData['subject'] ?? 'N/A'}'),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => TestResultDetailsPage(
+                            testId: test.id,
+                            className: _class!,
                           ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              );
-            },
-          );
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            );
+          },
+        );
     }
   }
 }

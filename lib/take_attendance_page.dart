@@ -89,7 +89,7 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
       for (var doc in attendanceQuery.docs) {
         final data = doc.data();
         newStatus[data['studentId']] = data['status'];
-        if(data['status'] != 'Holiday') allHoliday = false;
+        if (data['status'] != 'Holiday') allHoliday = false;
       }
       setState(() {
         _attendanceStatus = newStatus;
@@ -115,7 +115,9 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
 
       if (status != null) {
         final docId = '${_currentDate}_$studentId';
-        final attendanceRef = FirebaseFirestore.instance.collection('attendance').doc(docId);
+        final attendanceRef = FirebaseFirestore.instance
+            .collection('attendance')
+            .doc(docId);
         batch.set(attendanceRef, {
           'date': _currentDate,
           'class': _class,
@@ -134,7 +136,10 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Attendance saved successfully!'), backgroundColor: Colors.green),
+      const SnackBar(
+        content: Text('Attendance saved successfully!'),
+        backgroundColor: Colors.green,
+      ),
     );
   }
 
@@ -148,27 +153,31 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
             TextButton.icon(
               onPressed: _markAllAsHoliday,
               icon: const Icon(Icons.event_busy, color: Colors.white),
-              label: const Text('Holiday', style: TextStyle(color: Colors.white)),
-            )
+              label: const Text(
+                'Holiday',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _class == null || _section == null
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(16.0),
-                    child: Text(
-                      'You are not assigned as a class teacher for any class.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.red),
-                    ),
-                  ),
-                )
-              : _isAttendanceSavedToday
-                  ? _buildSavedView()
-                  : _buildEditView(),
-      floatingActionButton: _isAttendanceSavedToday || _isLoading || _class == null
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Text(
+                  'You are not assigned as a class teacher for any class.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, color: Colors.red),
+                ),
+              ),
+            )
+          : _isAttendanceSavedToday
+          ? _buildSavedView()
+          : _buildEditView(),
+      floatingActionButton:
+          _isAttendanceSavedToday || _isLoading || _class == null
           ? null
           : FloatingActionButton.extended(
               onPressed: _saveAttendance,
@@ -203,7 +212,9 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
                   child: Row(
                     children: [
                       CircleAvatar(
-                        child: Text(studentData['rollNumber']?.toString() ?? '-'),
+                        child: Text(
+                          studentData['rollNumber']?.toString() ?? '-',
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -212,7 +223,11 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
                           style: const TextStyle(fontSize: 16),
                         ),
                       ),
-                      _buildAttendanceButton(studentId, 'Present', Colors.green),
+                      _buildAttendanceButton(
+                        studentId,
+                        'Present',
+                        Colors.green,
+                      ),
                       const SizedBox(width: 8),
                       _buildAttendanceButton(studentId, 'Absent', Colors.red),
                       const SizedBox(width: 8),

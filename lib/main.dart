@@ -47,7 +47,7 @@ class MyApp extends StatelessWidget {
       home: const AuthWrapper(), // Set AuthWrapper as the home
       routes: {
         // '/': (context) => const LoginPage(), // Removed redundant route
-        '/login': (context) => const LoginPage(), 
+        '/login': (context) => const LoginPage(),
         '/student_login': (context) => const StudentLoginPage(),
         '/student_dashboard': (context) => const StudentDashboard(),
         '/teacher_login': (context) => const TeacherLoginPage(),
@@ -61,7 +61,9 @@ class MyApp extends StatelessWidget {
         '/notify_students': (context) => const NotifyStudentsPage(),
         '/notify_teachers': (context) => const NotifyTeachersPage(),
         '/chapter_list': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args =
+              ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
           return ChapterListPage(
             subject: args['subject'],
             studentClass: args['studentClass'],

@@ -37,7 +37,9 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
   }
 
   Future<void> _loadStudentData() async {
-    setState(() { _isLoading = true; });
+    setState(() {
+      _isLoading = true;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
@@ -66,11 +68,19 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
         throw Exception("Could not find student data.");
       }
     } catch (e, s) {
-      developer.log('Error loading student data for PYQs', name: 'myapp.pyqs', error: e, stackTrace: s);
+      developer.log(
+        'Error loading student data for PYQs',
+        name: 'myapp.pyqs',
+        error: e,
+        stackTrace: s,
+      );
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -79,13 +89,19 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
   Future<void> _findPapers() async {
     if (_studentClass == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not verify student class. Please try again.'), backgroundColor: Colors.red),
+        const SnackBar(
+          content: Text('Could not verify student class. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
       );
       return;
     }
     if (_selectedYear == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a year before searching.'), backgroundColor: Colors.orange),
+        const SnackBar(
+          content: Text('Please select a year before searching.'),
+          backgroundColor: Colors.orange,
+        ),
       );
       return;
     }
@@ -100,25 +116,32 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
           .collection('pyqs')
           .where('class', isEqualTo: _studentClass)
           .where('year', isEqualTo: _selectedYear);
-          
+
       if (_selectedSubject != null && _selectedSubject != 'All Subjects') {
         query = query.where('subject', isEqualTo: _selectedSubject);
       }
 
       final results = await query.get();
-      if(mounted) {
+      if (mounted) {
         setState(() {
           _pyqs = results.docs;
           _isLoading = false;
         });
       }
-
     } catch (e, s) {
-       developer.log('Error finding papers', name: 'myapp.pyqs', error: e, stackTrace: s);
-       if (mounted) {
+      developer.log(
+        'Error finding papers',
+        name: 'myapp.pyqs',
+        error: e,
+        stackTrace: s,
+      );
+      if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('An error occurred while searching: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('An error occurred while searching: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -128,28 +151,39 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Previous Year Questions (PYQs)', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Previous Year Questions (PYQs)',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
         automaticallyImplyLeading: false, // This will remove the back button
       ),
       body: (_isLoading && !_searchPerformed)
-        ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)))
-        : SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildFilterCard(),
-                const SizedBox(height: 24),
-                if (_isLoading && _searchPerformed)
-                  const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)))
-                else
-                  _buildResults(),
-              ],
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+              ),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildFilterCard(),
+                  const SizedBox(height: 24),
+                  if (_isLoading && _searchPerformed)
+                    const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+                      ),
+                    )
+                  else
+                    _buildResults(),
+                ],
+              ),
             ),
-          ),
     );
   }
 
@@ -159,14 +193,26 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('PYQ Library', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'PYQ Library',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 8),
-          const Text('Filter and find question papers from previous years.', style: TextStyle(color: Colors.grey, fontSize: 14)),
+          const Text(
+            'Filter and find question papers from previous years.',
+            style: TextStyle(color: Colors.grey, fontSize: 14),
+          ),
           const SizedBox(height: 24),
           _buildDropdown(
             label: 'Year',
@@ -194,7 +240,9 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
                 backgroundColor: Colors.green,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 textStyle: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
@@ -203,23 +251,45 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
       ),
     );
   }
-  
-  Widget _buildDropdown({required String label, String? value, required List<String> items, required String hint, required ValueChanged<String?> onChanged}) {
+
+  Widget _buildDropdown({
+    required String label,
+    String? value,
+    required List<String> items,
+    required String hint,
+    required ValueChanged<String?> onChanged,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.black87)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: value,
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
+            ),
           ),
           hint: Text(hint),
-          items: items.toSet().toList().map((i) => DropdownMenuItem(value: i, child: Text(i))).toList(),
+          items: items
+              .toSet()
+              .toList()
+              .map((i) => DropdownMenuItem(value: i, child: Text(i)))
+              .toList(),
           onChanged: onChanged,
           isExpanded: true,
         ),
@@ -239,7 +309,10 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
             SizedBox(height: 40),
             Icon(Icons.folder_off_outlined, size: 60, color: Colors.grey),
             SizedBox(height: 16),
-            Text('No Papers Found', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(
+              'No Papers Found',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             SizedBox(height: 8),
             Text(
               'There are no PYQs available for your class with the selected filters.',
@@ -259,34 +332,48 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
         final doc = _pyqs[index];
         final data = doc.data() as Map<String, dynamic>;
         final link = data['googleDriveLink'] as String? ?? '';
-        
+
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 8.0),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           elevation: 2,
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            title: Text(data['subject'] ?? 'N/A', style: const TextStyle(fontWeight: FontWeight.bold)),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 12,
+            ),
+            title: Text(
+              data['subject'] ?? 'N/A',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             subtitle: Text('Year: ${data['year']}'),
             trailing: const Icon(Icons.open_in_new, color: Colors.blue),
             onTap: () async {
               if (link.isNotEmpty) {
                 final uri = Uri.parse(link);
-                  if (await canLaunchUrl(uri)) {
-                     if (kIsWeb) {
-                      await launchUrl(uri, webOnlyWindowName: '_blank');
-                    } else {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
+                if (await canLaunchUrl(uri)) {
+                  if (kIsWeb) {
+                    await launchUrl(uri, webOnlyWindowName: '_blank');
                   } else {
-                    developer.log('Could not launch $link', name: 'myapp.pyqs');
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Could not open the link.'), backgroundColor: Colors.red),
-                    );
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
                   }
+                } else {
+                  developer.log('Could not launch $link', name: 'myapp.pyqs');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Could not open the link.'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('No link available for this paper.'), backgroundColor: Colors.orange),
+                  const SnackBar(
+                    content: Text('No link available for this paper.'),
+                    backgroundColor: Colors.orange,
+                  ),
                 );
               }
             },

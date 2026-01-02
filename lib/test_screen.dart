@@ -158,44 +158,44 @@ class _TestScreenState extends State<TestScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _questions.isEmpty
-              ? const Center(child: Text('No questions found for this test.'))
-              : Column(
-                  children: [
-                    Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16.0),
-                        itemCount: _questions.length,
-                        itemBuilder: (context, index) {
-                          final question = _questions[index];
-                          return QuestionWidget(
-                            question: question,
-                            questionNumber: index + 1,
-                            selectedAnswer: _selectedAnswersByText[question['id']],
-                            onAnswerSelected: (answer) {
-                              setState(() {
-                                _selectedAnswersByText[question['id']] = answer;
-                              });
-                            },
-                          );
+          ? const Center(child: Text('No questions found for this test.'))
+          : Column(
+              children: [
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16.0),
+                    itemCount: _questions.length,
+                    itemBuilder: (context, index) {
+                      final question = _questions[index];
+                      return QuestionWidget(
+                        question: question,
+                        questionNumber: index + 1,
+                        selectedAnswer: _selectedAnswersByText[question['id']],
+                        onAnswerSelected: (answer) {
+                          setState(() {
+                            _selectedAnswersByText[question['id']] = answer;
+                          });
                         },
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: ElevatedButton(
-                        onPressed: _submitTest,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          minimumSize: const Size(double.infinity, 50),
-                        ),
-                        child: const Text(
-                          'Submit Test',
-                          style: TextStyle(fontSize: 18, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
+                      );
+                    },
+                  ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: ElevatedButton(
+                    onPressed: _submitTest,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
+                    child: const Text(
+                      'Submit Test',
+                      style: TextStyle(fontSize: 18, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

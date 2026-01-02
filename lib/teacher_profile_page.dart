@@ -51,7 +51,8 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
   String _getInitials(String name) {
     final names = name.split(' ');
     if (names.length > 1) {
-      return names.first.substring(0, 1).toUpperCase() + names.last.substring(0, 1).toUpperCase();
+      return names.first.substring(0, 1).toUpperCase() +
+          names.last.substring(0, 1).toUpperCase();
     } else if (names.isNotEmpty) {
       return names.first.substring(0, 1).toUpperCase();
     }
@@ -96,7 +97,9 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
           .get();
 
       if (teacherQuery.docs.isNotEmpty) {
-        await teacherQuery.docs.first.reference.update({'profilePicture': downloadUrl});
+        await teacherQuery.docs.first.reference.update({
+          'profilePicture': downloadUrl,
+        });
         setState(() {
           _profilePictureUrl = downloadUrl;
         });
@@ -120,7 +123,10 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F4F8),
       appBar: AppBar(
-        title: const Text('My Profile', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'My Profile',
+          style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -163,7 +169,10 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
                           child: _profilePictureUrl == null
                               ? Text(
                                   _getInitials(teacherData['name'] ?? ''),
-                                  style: const TextStyle(fontSize: 40, color: Colors.white),
+                                  style: const TextStyle(
+                                    fontSize: 40,
+                                    color: Colors.white,
+                                  ),
                                 )
                               : null,
                         ),
@@ -171,7 +180,10 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
                           bottom: 0,
                           right: 0,
                           child: IconButton(
-                            icon: const Icon(Icons.camera_alt, color: Colors.green),
+                            icon: const Icon(
+                              Icons.camera_alt,
+                              color: Colors.green,
+                            ),
                             onPressed: _uploadProfilePicture,
                           ),
                         ),
@@ -180,23 +192,25 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
                     const SizedBox(height: 16),
                     Text(
                       teacherData['name'] ?? 'N/A',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       teacherData['teacherId'] ?? 'N/A',
-                      style: const TextStyle(fontSize: 16, color: Colors.black54),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.black54,
+                      ),
                     ),
                   ],
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    _buildDetailCard(teacherData),
-                  ],
-                ),
+                child: Column(children: [_buildDetailCard(teacherData)]),
               ),
             ],
           );
@@ -208,22 +222,40 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
   Widget _buildDetailCard(Map<String, dynamic> teacherData) {
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10.0),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            _buildInfoRow(Icons.school_outlined, 'Class Teacher', _getClassTeacherInfo(teacherData)),
+            _buildInfoRow(
+              Icons.school_outlined,
+              'Class Teacher',
+              _getClassTeacherInfo(teacherData),
+            ),
             const Divider(),
-            _buildInfoRow(Icons.home_outlined, 'House', teacherData['house'] ?? 'N/A'),
+            _buildInfoRow(
+              Icons.home_outlined,
+              'House',
+              teacherData['house'] ?? 'N/A',
+            ),
             const Divider(),
-            _buildInfoRow(Icons.email_outlined, 'Email', teacherData['email'] ?? 'N/A'),
+            _buildInfoRow(
+              Icons.email_outlined,
+              'Email',
+              teacherData['email'] ?? 'N/A',
+            ),
             const Divider(),
-            _buildInfoRow(Icons.phone_outlined, 'Phone', teacherData['phone']?.toString() ?? 'N/A'),
+            _buildInfoRow(
+              Icons.phone_outlined,
+              'Phone',
+              teacherData['phone']?.toString() ?? 'N/A',
+            ),
             const Divider(),
-            _buildInfoRow(Icons.book_outlined, 'Subjects', (teacherData['subjects'] as List<dynamic>? ?? []).join(', ')),
+            _buildInfoRow(
+              Icons.book_outlined,
+              'Subjects',
+              (teacherData['subjects'] as List<dynamic>? ?? []).join(', '),
+            ),
           ],
         ),
       ),
@@ -240,9 +272,18 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(color: Colors.black54, fontSize: 14)),
+              Text(
+                title,
+                style: const TextStyle(color: Colors.black54, fontSize: 14),
+              ),
               const SizedBox(height: 4),
-              Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
         ],
