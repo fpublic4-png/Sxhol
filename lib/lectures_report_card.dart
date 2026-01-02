@@ -11,7 +11,7 @@ class LecturesReportCard extends StatefulWidget {
 }
 
 class _LecturesReportCardState extends State<LecturesReportCard> {
-  bool _isExpanded = true;
+  final bool _isExpanded = true;
   int _totalLectures = 0;
   int _watchedLectures = 0;
 
