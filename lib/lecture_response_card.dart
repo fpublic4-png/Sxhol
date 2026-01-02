@@ -89,14 +89,13 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
           .where('studentId', whereIn: studentIdsForQuery)
           .get();
 
-      // Create a lookup map for efficient score retrieval.
       final submissionsMap = <String, int>{};
       for (var subDoc in submissionsSnapshot.docs) {
         final subData = subDoc.data();
         final studentId = subData['studentId'];
         final lectureId = subData['lectureId'];
-        final score = subData['score'] ?? 0;
-        if (studentId != null && lectureId != null) {
+        final score = subData['score'] as int?;
+        if (studentId != null && lectureId != null && score != null) {
           submissionsMap['$studentId-$lectureId'] = score;
         }
       }
@@ -112,15 +111,16 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
           final studentData = studentDoc.data();
           final studentId = studentData['studentId'];
           final studentName = studentData['name'] ?? 'N/A';
-          final fatherNumber = studentData['fatherMobile'] ?? 'N/A';
+          // Corrected field name from 'fatherMobile' to 'fatherPhone'
+          final fatherNumber = studentData['fatherPhone'];
 
-          // Use the efficient and safe map lookup.
-          final score = submissionsMap['$studentId-$lectureId'] ?? 0;
+          final lookupKey = '$studentId-$lectureId';
+          final score = submissionsMap[lookupKey];
 
           studentResults.add({
             'studentName': studentName,
-            'fatherNumber': fatherNumber,
             'score': score,
+            'fatherNumber': fatherNumber,
           });
         }
         lectureSubmissions[lectureTitle] = studentResults;
@@ -165,26 +165,40 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
                 return ExpansionTile(
                   title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
                   children: entry.value.map((result) {
-                    final bool showContact = result['score'] == 0;
+                    final score = result['score'];
+                    final fatherNumber = result['fatherNumber'];
+
+                    Widget trailingWidget;
+                    if ((score == null || score == 0)) {
+                       if (fatherNumber != null && fatherNumber.isNotEmpty) {
+                        trailingWidget = Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(fatherNumber),
+                            IconButton(
+                              icon: const Icon(Icons.copy, size: 16),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: fatherNumber));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Copied to clipboard')),
+                                );
+                              },
+                            ),
+                          ],
+                        );
+                       } else {
+                         trailingWidget = Text(
+                           score == null ? 'No Submission' : 'Score: 0',
+                           style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey[600]),
+                         );
+                       }
+                    } else {
+                      trailingWidget = Text('Score: $score', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold));
+                    }
+
                     return ListTile(
                       title: Text(result['studentName']!),
-                      trailing: showContact
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(result['fatherNumber']!),
-                                IconButton(
-                                  icon: const Icon(Icons.copy, size: 16),
-                                  onPressed: () {
-                                    Clipboard.setData(ClipboardData(text: result['fatherNumber']!));
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Copied to clipboard')),
-                                    );
-                                  },
-                                ),
-                              ],
-                            )
-                          : Text('Score: ${result['score']}', style: const TextStyle(color: Colors.green)),
+                      trailing: trailingWidget,
                     );
                   }).toList(),
                 );
