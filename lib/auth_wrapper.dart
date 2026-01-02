@@ -1,10 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:myapp/login_page.dart';
-import 'package:myapp/teacher_dashboard.dart';
 import 'package:myapp/student_dashboard.dart';
+import 'package:myapp/teacher_dashboard.dart';
 import 'package:myapp/admin_dashboard.dart';
+import 'package:myapp/login_page.dart';
 
 class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
@@ -17,40 +16,50 @@ class _AuthWrapperState extends State<AuthWrapper> {
   @override
   void initState() {
     super.initState();
-    _redirectUser();
+    _checkAuth();
   }
 
-  Future<void> _redirectUser() async {
+  Future<void> _checkAuth() async {
     final prefs = await SharedPreferences.getInstance();
     final userRole = prefs.getString('userRole');
 
-    // a small delay to allow the splash screen to be visible
-    await Future.delayed(const Duration(milliseconds: 500));
+    // Use a short delay to prevent flicker during initial load
+    await Future.delayed(const Duration(milliseconds: 50));
 
     if (!mounted) return;
 
-    Widget targetPage;
-    if (userRole == 'teacher') {
-      targetPage = const TeacherDashboard();
-    } else if (userRole == 'student') {
-      targetPage = const StudentDashboard();
-    } else if (userRole == 'admin') {
-      targetPage = const AdminDashboard();
+    if (userRole != null) {
+      String initialRoute;
+      switch (userRole) {
+        case 'student':
+          initialRoute = '/student_dashboard';
+          break;
+        case 'teacher':
+          initialRoute = '/teacher_dashboard';
+          break;
+        case 'admin':
+          initialRoute = '/admin_dashboard';
+          break;
+        default:
+          initialRoute = '/login';
+          break;
+      }
+      // Replace the current wrapper with the correct dashboard,
+      // making the dashboard the new root of the navigation stack.
+      Navigator.pushReplacementNamed(context, initialRoute);
     } else {
-      targetPage = const LoginPage();
+      // If no role is found, go to the main login page.
+      Navigator.pushReplacementNamed(context, '/login');
     }
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => targetPage),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
+    // Show a loading indicator while we determine the auth state.
     return const Scaffold(
       body: Center(
-        child: CircularProgressIndicator(),
+        child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Colors.green)),
       ),
     );
   }

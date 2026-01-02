@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -131,6 +132,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
+        automaticallyImplyLeading: false, // This will remove the back button
       ),
       body: (_isLoading && !_searchPerformed)
         ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.green)))
@@ -271,7 +273,11 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
               if (link.isNotEmpty) {
                 final uri = Uri.parse(link);
                   if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                     if (kIsWeb) {
+                      await launchUrl(uri, webOnlyWindowName: '_blank');
+                    } else {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
                   } else {
                     developer.log('Could not launch $link', name: 'myapp.pyqs');
                     ScaffoldMessenger.of(context).showSnackBar(

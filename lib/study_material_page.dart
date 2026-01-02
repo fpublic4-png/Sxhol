@@ -140,6 +140,7 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
+        automaticallyImplyLeading: false, // This will remove the back button
         actions: [
           // Show "Edit Choices" button only when subjects are selected and not in editing mode.
           if (_hasSelectedSubjects && !_isEditing)
@@ -345,7 +346,7 @@ class __SubjectSelectionFormState extends State<_SubjectSelectionForm> {
 
           const Text('Optional Subjects', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
           const SizedBox(height: 8),
-          const Text('Please select one subject from each group.', style: TextStyle(fontSize: 14, color: Colors.grey)),
+          const Text('Please select one from each group.', style: TextStyle(fontSize: 14, color: Colors.grey)),
           const SizedBox(height: 16),
 
           ...widget.optionalGroups.map((group) {
