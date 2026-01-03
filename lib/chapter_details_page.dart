@@ -414,7 +414,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
-                        VideoPlayerPage(videoUrl: 'https://player.vimeo.com/video/$videoUrl'),
+                        VideoPlayerPage(videoUrl: 'https://player.vimeo.com/video/$videoUrl', lectureTitle: title),
                   ),
                 ).then((_) {
                   _showQuizForLecture(doc);
