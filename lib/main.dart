@@ -4,7 +4,6 @@ import 'package:myapp/admin_dashboard.dart';
 import 'package:myapp/admin_login_page.dart';
 import 'package:myapp/ai_doubt_screen.dart';
 import 'package:myapp/auth_wrapper.dart';
-import 'package:myapp/chapter_list_page.dart';
 import 'package:myapp/firebase_options.dart';
 import 'package:myapp/login_page.dart';
 import 'package:myapp/manage_admins_page.dart';
@@ -46,7 +45,6 @@ class MyApp extends StatelessWidget {
       ),
       home: const AuthWrapper(), // Set AuthWrapper as the home
       routes: {
-        // '/': (context) => const LoginPage(), // Removed redundant route
         '/login': (context) => const LoginPage(),
         '/student_login': (context) => const StudentLoginPage(),
         '/student_dashboard': (context) => const StudentDashboard(),
@@ -60,15 +58,6 @@ class MyApp extends StatelessWidget {
         '/manage_admins': (context) => const ManageAdminsPage(),
         '/notify_students': (context) => const NotifyStudentsPage(),
         '/notify_teachers': (context) => const NotifyTeachersPage(),
-        '/chapter_list': (context) {
-          final args =
-              ModalRoute.of(context)!.settings.arguments
-                  as Map<String, dynamic>;
-          return ChapterListPage(
-            subject: args['subject'],
-            studentClass: args['studentClass'],
-          );
-        },
       },
       debugShowCheckedModeBanner: false,
     );

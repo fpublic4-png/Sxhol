@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:developer' as developer;
-import 'package:myapp/video_player_page.dart';
 import 'package:myapp/lecture_quiz_dialog.dart';
+import 'package:myapp/video_player_page.dart';
 
 class ChapterDetailsPage extends StatefulWidget {
   final String subject;
@@ -144,13 +144,12 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     final lectureId = lectureDoc.id;
     if (!mounted) return;
 
-    // Check the pre-fetched map instead of querying Firestore. This is much faster.
     if (_quizzesTaken[lectureId] == true) {
       developer.log(
         'Quiz for lecture $lectureId already taken.',
         name: 'QuizLogic',
       );
-      return; // Silently exit if the quiz has been taken.
+      return; 
     }
 
     final prefs = await SharedPreferences.getInstance();
@@ -161,11 +160,13 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         'Student ID not found. Cannot show quiz.',
         name: 'QuizLogic',
       );
+      if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not identify student. Please log in again.'),
         ),
       );
+      }
       return;
     }
 
@@ -176,8 +177,8 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       final questions = questionsData
           .map((q) => LectureQuestion.fromMap(q as Map<String, dynamic>))
           .toList();
-
-      final result = await showDialog<bool>(
+      if(mounted) {
+        final result = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (BuildContext context) {
@@ -190,11 +191,11 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         },
       );
 
-      // If quiz was submitted successfully, update the local state to prevent re-taking.
       if (result == true) {
         setState(() {
           _quizzesTaken[lectureId] = true;
         });
+      }
       }
     } else {
       developer.log(
@@ -413,7 +414,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
-                        VideoPlayerPage(videoUrl: videoUrl, title: title),
+                        VideoPlayerPage(videoUrl: 'https://player.vimeo.com/video/$videoUrl'),
                   ),
                 ).then((_) {
                   _showQuizForLecture(doc);

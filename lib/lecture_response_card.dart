@@ -202,7 +202,7 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
                     );
                   }).toList(),
                 );
-              }).toList(),
+              }),
           ],
         ),
       ),
