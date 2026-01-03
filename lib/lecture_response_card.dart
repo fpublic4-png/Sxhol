@@ -27,12 +27,19 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
       final prefs = await SharedPreferences.getInstance();
       final userEmail = prefs.getString('userEmail');
       if (userEmail == null) {
-        developer.log('Teacher email not found', name: 'myapp.lecture_response');
+        developer.log(
+          'Teacher email not found',
+          name: 'myapp.lecture_response',
+        );
         setState(() => _isLoading = false);
         return;
       }
 
-      final teacherQuery = await FirebaseFirestore.instance.collection('teachers').where('email', isEqualTo: userEmail).limit(1).get();
+      final teacherQuery = await FirebaseFirestore.instance
+          .collection('teachers')
+          .where('email', isEqualTo: userEmail)
+          .limit(1)
+          .get();
       if (teacherQuery.docs.isEmpty) {
         developer.log('Teacher not found', name: 'myapp.lecture_response');
         setState(() => _isLoading = false);
@@ -52,7 +59,10 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
       final assignedSection = teacherData['classTeacherSection'];
 
       if (assignedClass == null || assignedSection == null) {
-        developer.log('Class or section not assigned', name: 'myapp.lecture_response');
+        developer.log(
+          'Class or section not assigned',
+          name: 'myapp.lecture_response',
+        );
         setState(() => _isLoading = false);
         return;
       }
@@ -63,7 +73,10 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
           .get();
 
       if (lecturesSnapshot.docs.isEmpty) {
-        developer.log('No lectures found for class: $assignedClass', name: 'myapp.lecture_response');
+        developer.log(
+          'No lectures found for class: $assignedClass',
+          name: 'myapp.lecture_response',
+        );
         setState(() {
           _isLoading = false;
           _lectureSubmissions = {};
@@ -77,7 +90,9 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
           .where('section', isEqualTo: assignedSection)
           .get();
 
-      final studentIdsForQuery = studentsSnapshot.docs.map((doc) => doc.data()['studentId']).toList();
+      final studentIdsForQuery = studentsSnapshot.docs
+          .map((doc) => doc.data()['studentId'])
+          .toList();
 
       if (studentIdsForQuery.isEmpty) {
         setState(() => _isLoading = false);
@@ -133,7 +148,12 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
         });
       }
     } catch (e, s) {
-      developer.log('Error fetching lecture responses', name: 'myapp.lecture_response', error: e, stackTrace: s);
+      developer.log(
+        'Error fetching lecture responses',
+        name: 'myapp.lecture_response',
+        error: e,
+        stackTrace: s,
+      );
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -153,24 +173,33 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
           children: [
             Text(
               'Lectures Response',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             if (_isLoading)
               const Center(child: CircularProgressIndicator())
             else if (_lectureSubmissions.isEmpty)
-              const Center(child: Text('No lectures or student data found for your class.'))
+              const Center(
+                child: Text(
+                  'No lectures or student data found for your class.',
+                ),
+              )
             else
               ..._lectureSubmissions.entries.map((entry) {
                 return ExpansionTile(
-                  title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(
+                    entry.key,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   children: entry.value.map((result) {
                     final score = result['score'];
                     final fatherNumber = result['fatherNumber'];
 
                     Widget trailingWidget;
                     if ((score == null || score == 0)) {
-                       if (fatherNumber != null && fatherNumber.isNotEmpty) {
+                      if (fatherNumber != null && fatherNumber.isNotEmpty) {
                         trailingWidget = Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -178,22 +207,35 @@ class _LectureResponseCardState extends State<LectureResponseCard> {
                             IconButton(
                               icon: const Icon(Icons.copy, size: 16),
                               onPressed: () {
-                                Clipboard.setData(ClipboardData(text: fatherNumber));
+                                Clipboard.setData(
+                                  ClipboardData(text: fatherNumber),
+                                );
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Copied to clipboard')),
+                                  const SnackBar(
+                                    content: Text('Copied to clipboard'),
+                                  ),
                                 );
                               },
                             ),
                           ],
                         );
-                       } else {
-                         trailingWidget = Text(
-                           score == null ? 'No Submission' : 'Score: 0',
-                           style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey[600]),
-                         );
-                       }
+                      } else {
+                        trailingWidget = Text(
+                          score == null ? 'No Submission' : 'Score: 0',
+                          style: TextStyle(
+                            fontStyle: FontStyle.italic,
+                            color: Colors.grey[600],
+                          ),
+                        );
+                      }
                     } else {
-                      trailingWidget = Text('Score: $score', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold));
+                      trailingWidget = Text(
+                        'Score: $score',
+                        style: const TextStyle(
+                          color: Colors.green,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      );
                     }
 
                     return ListTile(

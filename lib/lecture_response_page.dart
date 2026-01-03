@@ -7,9 +7,7 @@ class LectureResponsePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lectures Response'),
-      ),
+      appBar: AppBar(title: const Text('Lectures Response')),
       body: const SingleChildScrollView(
         padding: EdgeInsets.all(8.0),
         child: LectureResponseCard(),

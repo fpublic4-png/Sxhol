@@ -8,9 +8,7 @@ class CourseContentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Course Content'),
-      ),
+      appBar: AppBar(title: const Text('Course Content')),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance.collection('subjects').snapshots(),
         builder: (context, snapshot) {
@@ -41,7 +39,10 @@ class CourseContentPage extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => ChapterListPage(subjectId: subjectId, subjectName: subjectName),
+                        builder: (context) => ChapterListPage(
+                          subjectId: subjectId,
+                          subjectName: subjectName,
+                        ),
                       ),
                     );
                   },

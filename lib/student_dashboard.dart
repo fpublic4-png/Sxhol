@@ -35,7 +35,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   Future<void> _fetchStudentData() async {
     // ... (existing code, no changes needed here)
-        try {
+    try {
       developer.log(
         'Fetching student data...',
         name: 'myapp.student_dashboard',
@@ -336,9 +336,7 @@ class HomeTab extends StatelessWidget {
           if (studentId != null)
             AttendanceReportCard(studentId: studentId!)
           else
-            const Card(
-              child: ListTile(title: Text('Loading attendance...')),
-            ),
+            const Card(child: ListTile(title: Text('Loading attendance...'))),
           const SizedBox(height: 16),
           if (studentId != null)
             LecturesReportCard(studentId: studentId!)

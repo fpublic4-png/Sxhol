@@ -18,10 +18,10 @@ class CreateTestPage extends StatefulWidget {
   const CreateTestPage({super.key});
 
   @override
-  _CreateTestPageState createState() => _CreateTestPageState();
+  CreateTestPageState createState() => CreateTestPageState();
 }
 
-class _CreateTestPageState extends State<CreateTestPage> {
+class CreateTestPageState extends State<CreateTestPage> {
   final _formKey = GlobalKey<FormState>();
 
   // Controllers for the main form fields
@@ -56,6 +56,7 @@ class _CreateTestPageState extends State<CreateTestPage> {
     final prefs = await SharedPreferences.getInstance();
     final userEmail = prefs.getString('userEmail');
     if (userEmail == null) {
+      if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -91,12 +92,14 @@ class _CreateTestPageState extends State<CreateTestPage> {
         });
       }
 
+      if (!mounted) return;
       setState(() {
         _subjects = subjects;
         _classSections = classSections;
         _isLoading = false;
       });
     } else {
+      if (!mounted) return;
       setState(() => _isLoading = false);
     }
   }
@@ -138,6 +141,7 @@ class _CreateTestPageState extends State<CreateTestPage> {
           form.optionControllers.any((c) => c.text.isEmpty) ||
           form.marksController.text.isEmpty ||
           form.correctOptionIndex == null) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("Please complete all fields for question ${i + 1}."),
@@ -170,6 +174,7 @@ class _CreateTestPageState extends State<CreateTestPage> {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Test created successfully!'),
@@ -178,6 +183,7 @@ class _CreateTestPageState extends State<CreateTestPage> {
       );
       Navigator.of(context).pop(); // Go back to the manage tests page
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Failed to create test: $e"),
@@ -421,53 +427,59 @@ class _CreateTestPageState extends State<CreateTestPage> {
     List<Widget> fields = [];
     for (int i = 0; i < _questionForms.length; i++) {
       fields.add(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Question ${i + 1}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            _buildTextField(
-              controller: _questionForms[i].questionController,
-              label: 'Question Text',
-            ),
-            const SizedBox(height: 8),
-            ...List.generate(
-              4,
-              (optIndex) => Padding(
-                padding: const EdgeInsets.only(bottom: 8.0),
-                child: Row(
-                  children: [
-                    Radio<int>(
-                      value: optIndex,
-                      groupValue: _questionForms[i].correctOptionIndex,
-                      onChanged: (value) => setState(
-                        () => _questionForms[i].correctOptionIndex = value,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildTextField(
-                        controller:
-                            _questionForms[i].optionControllers[optIndex],
-                        label: 'Option ${optIndex + 1}',
-                      ),
-                    ),
-                  ],
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Question ${i + 1}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            _buildTextField(
-              controller: _questionForms[i].marksController,
-              label: 'Marks',
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 16),
-          ],
+                const SizedBox(height: 8),
+                _buildTextField(
+                  controller: _questionForms[i].questionController,
+                  label: 'Question Text',
+                ),
+                const SizedBox(height: 8),
+                ...List.generate(
+                  4,
+                  (optIndex) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8.0),
+                    child: Row(
+                      children: [
+                        Radio<int>(
+                          value: optIndex,
+                          groupValue: _questionForms[i].correctOptionIndex,
+                          onChanged: (value) {
+                            setState(
+                              () => _questionForms[i].correctOptionIndex = value,
+                            );
+                          },
+                        ),
+                        Expanded(
+                          child: _buildTextField(
+                            controller:
+                                _questionForms[i].optionControllers[optIndex],
+                            label: 'Option ${optIndex + 1}',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _buildTextField(
+                  controller: _questionForms[i].marksController,
+                  label: 'Marks',
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 16),
+              ],
+            );
+          },
         ),
       );
     }

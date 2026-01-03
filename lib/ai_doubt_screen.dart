@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class AiDoubtScreen extends StatefulWidget {
   const AiDoubtScreen({super.key});
@@ -10,6 +13,7 @@ class AiDoubtScreen extends StatefulWidget {
 class _AiDoubtScreenState extends State<AiDoubtScreen> {
   bool _isTextDoubt = true;
   final TextEditingController _textController = TextEditingController();
+  File? _imageFile;
 
   void _toggleInput(bool isText) {
     setState(() {
@@ -18,23 +22,48 @@ class _AiDoubtScreenState extends State<AiDoubtScreen> {
   }
 
   void _solveDoubt() {
-    // This is a placeholder and does not perform any real action.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Solve Doubt button pressed!'),
-        backgroundColor: Colors.green,
-      ),
-    );
+    if (_isTextDoubt) {
+      // This is a placeholder and does not perform any real action.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Solve Doubt button pressed!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      if (_imageFile != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Image doubt submitted!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select an image first.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
-  void _pickImage() {
-    // This is a placeholder and does not perform any real action.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Upload Image pressed!'),
-        backgroundColor: Colors.blue,
-      ),
+  Future<void> _pickImage() async {
+    final pickedFile = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
     );
+    if (pickedFile != null) {
+      setState(() {
+        _imageFile = File(pickedFile.path);
+      });
+    }
+  }
+
+  void _removeImage() {
+    setState(() {
+      _imageFile = null;
+    });
   }
 
   @override
@@ -234,38 +263,82 @@ class _AiDoubtScreenState extends State<AiDoubtScreen> {
   }
 
   Widget _buildImageInput() {
-    return GestureDetector(
-      onTap: _pickImage,
-      child: Container(
-        height: 150,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Colors.grey.shade300,
-            width: 1.5,
-            style: BorderStyle.solid,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Upload an image of your doubt',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF555555),
           ),
         ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.cloud_upload_outlined,
-                color: Colors.grey.shade500,
-                size: 40,
+        const SizedBox(height: 8),
+        if (_imageFile == null)
+          GestureDetector(
+            onTap: _pickImage,
+            child: Container(
+              height: 150,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.grey.shade300,
+                  width: 1.5,
+                  style: BorderStyle.solid,
+                ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Tap to select an image',
-                style: TextStyle(color: Colors.grey.shade600),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.cloud_upload_outlined,
+                      color: Colors.grey.shade500,
+                      size: 40,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tap to select an image',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          Stack(
+            children: [
+              Container(
+                height: 200,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  image: DecorationImage(
+                    image: FileImage(_imageFile!),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: GestureDetector(
+                  onTap: _removeImage,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.black54,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.close, color: Colors.white),
+                  ),
+                ),
               ),
             ],
           ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -283,7 +356,7 @@ class _AiDoubtScreenState extends State<AiDoubtScreen> {
       child: const Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.auto_awesome, size: 20), // Using a different sparkle icon
+          Icon(Icons.auto_awesome, size: 20),
           SizedBox(width: 10),
           Text(
             'Solve Doubt',

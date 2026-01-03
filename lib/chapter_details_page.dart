@@ -149,7 +149,7 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         'Quiz for lecture $lectureId already taken.',
         name: 'QuizLogic',
       );
-      return; 
+      return;
     }
 
     final prefs = await SharedPreferences.getInstance();
@@ -161,11 +161,11 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         name: 'QuizLogic',
       );
       if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not identify student. Please log in again.'),
-        ),
-      );
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not identify student. Please log in again.'),
+          ),
+        );
       }
       return;
     }
@@ -177,25 +177,25 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
       final questions = questionsData
           .map((q) => LectureQuestion.fromMap(q as Map<String, dynamic>))
           .toList();
-      if(mounted) {
+      if (mounted) {
         final result = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
-          return LectureQuizDialog(
-            lectureId: lectureId,
-            studentId: studentId,
-            questions: questions,
-            chapter: widget.chapter, // Pass chapter for saving
-          );
-        },
-      );
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) {
+            return LectureQuizDialog(
+              lectureId: lectureId,
+              studentId: studentId,
+              questions: questions,
+              chapter: widget.chapter, // Pass chapter for saving
+            );
+          },
+        );
 
-      if (result == true) {
-        setState(() {
-          _quizzesTaken[lectureId] = true;
-        });
-      }
+        if (result == true) {
+          setState(() {
+            _quizzesTaken[lectureId] = true;
+          });
+        }
       }
     } else {
       developer.log(
@@ -413,8 +413,10 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        VideoPlayerPage(videoUrl: 'https://player.vimeo.com/video/$videoUrl', lectureTitle: title),
+                    builder: (context) => VideoPlayerPage(
+                      videoUrl: 'https://player.vimeo.com/video/$videoUrl',
+                      lectureTitle: title,
+                    ),
                   ),
                 ).then((_) {
                   _showQuizForLecture(doc);

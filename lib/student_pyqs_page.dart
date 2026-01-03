@@ -355,7 +355,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
                 final uri = Uri.parse(link);
                 if (!await launchUrl(uri)) {
                   developer.log('Could not launch $link', name: 'myapp.pyqs');
-                  if(mounted) {
+                  if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Could not open the link.'),

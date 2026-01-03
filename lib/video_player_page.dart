@@ -28,9 +28,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.lectureTitle),
-      ),
+      appBar: AppBar(title: Text(widget.lectureTitle)),
       body: WebViewWidget(controller: _controller),
     );
   }

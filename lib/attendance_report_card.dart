@@ -138,7 +138,9 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
                 children: [
                   Text(
                     'Attendance Report',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   Icon(_isExpanded ? Icons.expand_less : Icons.expand_more),
                 ],
@@ -154,7 +156,7 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
                     Colors.grey.shade400,
                     Colors.black,
                   ),
-                   const SizedBox(width: 16),
+                  const SizedBox(width: 16),
                   _buildStatCard(
                     'Present',
                     _totalDays > 0
@@ -206,7 +208,8 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
                 },
                 calendarBuilders: CalendarBuilders(
                   prioritizedBuilder: (context, day, focusedDay) {
-                    final events = _events[DateTime(day.year, day.month, day.day)] ?? [];
+                    final events =
+                        _events[DateTime(day.year, day.month, day.day)] ?? [];
                     if (events.isNotEmpty) {
                       String status = events.first;
                       Color? color;
@@ -244,7 +247,12 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, Color borderColor, Color valueColor) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    Color borderColor,
+    Color valueColor,
+  ) {
     return Expanded(
       child: Card(
         elevation: 0,

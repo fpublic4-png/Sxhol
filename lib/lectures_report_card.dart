@@ -7,11 +7,10 @@ class LecturesReportCard extends StatefulWidget {
   const LecturesReportCard({super.key, required this.studentId});
 
   @override
-  _LecturesReportCardState createState() => _LecturesReportCardState();
+  LecturesReportCardState createState() => LecturesReportCardState();
 }
 
-class _LecturesReportCardState extends State<LecturesReportCard> {
-  final bool _isExpanded = true;
+class LecturesReportCardState extends State<LecturesReportCard> {
   int _totalLectures = 0;
   int _watchedLectures = 0;
 
@@ -29,30 +28,55 @@ class _LecturesReportCardState extends State<LecturesReportCard> {
     if (widget.studentId.isNotEmpty) {
       try {
         // 0. Get the application-specific student ID from the students collection
-        final studentDoc = await FirebaseFirestore.instance.collection('students').doc(widget.studentId).get();
+        final studentDoc = await FirebaseFirestore.instance
+            .collection('students')
+            .doc(widget.studentId)
+            .get();
         if (!studentDoc.exists) {
-            developer.log('Student document with ID ${widget.studentId} not found.', name: 'myapp.lectures_card', level: 900);
-            return;
+          developer.log(
+            'Student document with ID ${widget.studentId} not found.',
+            name: 'myapp.lectures_card',
+            level: 900,
+          );
+          return;
         }
         final appSpecificStudentId = studentDoc.data()?['studentId'];
         if (appSpecificStudentId == null) {
-            developer.log('Application-specific studentId not found in document ${widget.studentId}.', name: 'myapp.lectures_card', level: 900);
-            return;
+          developer.log(
+            'Application-specific studentId not found in document ${widget.studentId}.',
+            name: 'myapp.lectures_card',
+            level: 900,
+          );
+          return;
         }
-        developer.log('Found app-specific student ID: $appSpecificStudentId', name: 'myapp.lectures_card');
+        developer.log(
+          'Found app-specific student ID: $appSpecificStudentId',
+          name: 'myapp.lectures_card',
+        );
 
         // 1. Fetch all lectures to get the total count
-        final lecturesQuery = await FirebaseFirestore.instance.collectionGroup('lectures').get();
+        final lecturesQuery = await FirebaseFirestore.instance
+            .collectionGroup('lectures')
+            .get();
         final totalLectures = lecturesQuery.docs.length;
-        developer.log('Found $totalLectures total lectures.', name: 'myapp.lectures_card');
+        developer.log(
+          'Found $totalLectures total lectures.',
+          name: 'myapp.lectures_card',
+        );
 
         // 2. Fetch quiz results for the student
         final quizResultsQuery = await FirebaseFirestore.instance
             .collection('student_quiz_submissions') // Corrected collection name
-            .where('studentId', isEqualTo: appSpecificStudentId) // Use the correct ID
+            .where(
+              'studentId',
+              isEqualTo: appSpecificStudentId,
+            ) // Use the correct ID
             .get();
-        
-        developer.log('Found ${quizResultsQuery.docs.length} quiz results for student.', name: 'myapp.lectures_card');
+
+        developer.log(
+          'Found ${quizResultsQuery.docs.length} quiz results for student.',
+          name: 'myapp.lectures_card',
+        );
 
         // 3. Count "watched" lectures (score >= 1)
         final watchedLectureIds = <String>{};
@@ -65,9 +89,12 @@ class _LecturesReportCardState extends State<LecturesReportCard> {
             watchedLectureIds.add(lectureId);
           }
         }
-        
+
         final watchedLectures = watchedLectureIds.length;
-        developer.log('$watchedLectures lectures are considered "watched".', name: 'myapp.lectures_card');
+        developer.log(
+          '$watchedLectures lectures are considered "watched".',
+          name: 'myapp.lectures_card',
+        );
 
         if (mounted) {
           setState(() {
@@ -94,7 +121,9 @@ class _LecturesReportCardState extends State<LecturesReportCard> {
 
   @override
   Widget build(BuildContext context) {
-    final double percentageWatched = _totalLectures > 0 ? (_watchedLectures / _totalLectures) * 100 : 0.0;
+    final double percentageWatched = _totalLectures > 0
+        ? (_watchedLectures / _totalLectures) * 100
+        : 0.0;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -110,7 +139,9 @@ class _LecturesReportCardState extends State<LecturesReportCard> {
           children: [
             Text(
               'Lectures Progress',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             Row(
@@ -136,7 +167,12 @@ class _LecturesReportCardState extends State<LecturesReportCard> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, Color borderColor, Color valueColor) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    Color borderColor,
+    Color valueColor,
+  ) {
     return Expanded(
       child: Card(
         elevation: 0,
