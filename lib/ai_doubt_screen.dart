@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,7 +13,7 @@ class AiDoubtScreen extends StatefulWidget {
 class _AiDoubtScreenState extends State<AiDoubtScreen> {
   bool _isTextDoubt = true;
   final TextEditingController _textController = TextEditingController();
-  File? _imageFile;
+  Uint8List? _imageData;
 
   void _toggleInput(bool isText) {
     setState(() {
@@ -31,7 +31,7 @@ class _AiDoubtScreenState extends State<AiDoubtScreen> {
         ),
       );
     } else {
-      if (_imageFile != null) {
+      if (_imageData != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Image doubt submitted!'),
@@ -54,15 +54,16 @@ class _AiDoubtScreenState extends State<AiDoubtScreen> {
       source: ImageSource.gallery,
     );
     if (pickedFile != null) {
+      final bytes = await pickedFile.readAsBytes();
       setState(() {
-        _imageFile = File(pickedFile.path);
+        _imageData = bytes;
       });
     }
   }
 
   void _removeImage() {
     setState(() {
-      _imageFile = null;
+      _imageData = null;
     });
   }
 
@@ -275,7 +276,7 @@ class _AiDoubtScreenState extends State<AiDoubtScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        if (_imageFile == null)
+        if (_imageData == null)
           GestureDetector(
             onTap: _pickImage,
             child: Container(
@@ -317,7 +318,7 @@ class _AiDoubtScreenState extends State<AiDoubtScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   image: DecorationImage(
-                    image: FileImage(_imageFile!),
+                    image: MemoryImage(_imageData!),
                     fit: BoxFit.cover,
                   ),
                 ),
