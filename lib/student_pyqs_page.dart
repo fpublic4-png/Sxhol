@@ -353,20 +353,16 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
             onTap: () async {
               if (link.isNotEmpty) {
                 final uri = Uri.parse(link);
-                if (await canLaunchUrl(uri)) {
-                  if (kIsWeb) {
-                    await launchUrl(uri, webOnlyWindowName: '_blank');
-                  } else {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                } else {
+                if (!await launchUrl(uri)) {
                   developer.log('Could not launch $link', name: 'myapp.pyqs');
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Could not open the link.'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
+                  if(mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not open the link.'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
                 }
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
