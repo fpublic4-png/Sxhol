@@ -15,6 +15,7 @@ import 'package:myapp/manage_subjects_page.dart';
 import 'package:myapp/manage_students_page.dart';
 import 'package:myapp/take_attendance_page.dart';
 import 'package:myapp/test_results_page.dart';
+import 'package:myapp/manage_todo_list_page.dart';
 
 class TeacherDashboard extends StatefulWidget {
   const TeacherDashboard({super.key});
@@ -149,6 +150,14 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
           );
         }
         break;
+      case 11: // Manage To-Do List (Class Teacher)
+        if (_isClassTeacher) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ManageTodoListPage()),
+          );
+        }
+        break;
       default:
         Navigator.pop(context);
     }
@@ -261,6 +270,15 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                     MaterialPageRoute(
                       builder: (context) => const LectureResponsePage(),
                     ),
+                  ),
+                ),
+                _buildDashboardCard(
+                  'Manage To-Do List',
+                  Icons.list_alt,
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const ManageTodoListPage()),
                   ),
                 ),
               ],
@@ -394,6 +412,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                   'Lecture Response',
                   10,
                 ),
+                _buildDrawerItem(Icons.list_alt, 'Manage To-Do List', 11),
               ],
             ),
           const Divider(),

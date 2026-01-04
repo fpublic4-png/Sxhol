@@ -9,8 +9,7 @@ import 'student_pyqs_page.dart';
 import 'study_material_page.dart';
 import 'attendance_report_card.dart';
 import 'lectures_report_card.dart';
-import 'todo_list_popup.dart'; // Import the new popup
-import 'package:intl/intl.dart'; // Import the intl package
+import 'package:intl/intl.dart';
 
 class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
@@ -23,9 +22,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
   int _selectedIndex = 0;
   String? _studentName;
   String? _studentDocumentId;
+  String? _studentClass;
   bool _hasUnreadNotifications = false;
   bool _hasUnreadTests = false;
-  bool _showTodoList = false; // Add this line
 
   @override
   void initState() {
@@ -33,30 +32,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     _fetchStudentData();
     _checkUnreadNotifications();
     _checkUnreadTests();
-    _checkTodoList(); // Add this line
   }
-
-  // Add this function
-  Future<void> _checkTodoList() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lastShownDate = prefs.getString('lastTodoListShownDate');
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-    if (lastShownDate != today) {
-      setState(() {
-        _showTodoList = true;
-      });
-      await prefs.setString('lastTodoListShownDate', today);
-    }
-  }
-
-  // Add this function
-  void _toggleTodoList() {
-    setState(() {
-      _showTodoList = !_showTodoList;
-    });
-  }
-
 
   Future<void> _fetchStudentData() async {
     try {
@@ -88,10 +64,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
       if (studentQuery.docs.isNotEmpty) {
         final studentDoc = studentQuery.docs.first;
         final studentDocumentId = studentDoc.id;
-        final studentName = studentDoc.data()['name'] ?? 'Student';
+        final studentData = studentDoc.data();
+        final studentName = studentData['name'] ?? 'Student';
+        final studentClass = studentData['class'];
 
         developer.log(
-          'Found student document! Document ID: $studentDocumentId, Name: $studentName',
+          'Found student document! Document ID: $studentDocumentId, Name: $studentName, Class: $studentClass',
           name: 'myapp.student_dashboard',
         );
 
@@ -99,6 +77,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
           setState(() {
             _studentDocumentId = studentDocumentId;
             _studentName = studentName;
+            _studentClass = studentClass;
           });
         }
       } else {
@@ -242,97 +221,80 @@ class _StudentDashboardState extends State<StudentDashboard> {
  @override
   Widget build(BuildContext context) {
     developer.log(
-      'Building StudentDashboard. StudentDocumentId: $_studentDocumentId',
+      'Building StudentDashboard. StudentDocumentId: $_studentDocumentId, StudentClass: $_studentClass',
       name: 'myapp.student_dashboard',
     );
 
     final List<Widget> widgetOptions = <Widget>[
-      HomeTab(studentName: _studentName, studentId: _studentDocumentId),
+      HomeTab(studentName: _studentName, studentId: _studentDocumentId, studentClass: _studentClass),
       const StudyMaterialPage(),
       const TestsPage(),
       const StudentPyqsPage(),
     ];
 
-    return Stack( // Wrap with a Stack
-      children: [
-        Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            title: const Text(
-              'SaiLearn',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            actions: [
-              IconButton( // Add this IconButton
-                icon: const Icon(Icons.playlist_add_check),
-                onPressed: _toggleTodoList,
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: const Text(
+          'SaiLearn',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          Stack(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_none),
+                onPressed: _showNotificationsPopup,
               ),
-              Stack(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.notifications_none),
-                    onPressed: _showNotificationsPopup,
+              if (_hasUnreadNotifications)
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 8,
+                      minHeight: 8,
+                    ),
                   ),
-                  if (_hasUnreadNotifications)
-                    Positioned(
-                      top: 10,
-                      right: 10,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 8,
-                          minHeight: 8,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const StudentProfilePage(),
-                    ),
-                  );
-                },
-                child: const CircleAvatar(child: Text('A')),
-              ),
-              const SizedBox(width: 16),
+                ),
             ],
           ),
-          body: widgetOptions.elementAt(_selectedIndex),
-          bottomNavigationBar: BottomAppBar(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(Icons.home, 'Home', 0),
-                _buildNavItem(Icons.menu_book, 'Material', 1),
-                _buildNavItem(
-                  Icons.assignment,
-                  'Tests',
-                  2,
-                  hasNotification: _hasUnreadTests,
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const StudentProfilePage(),
                 ),
-                _buildNavItem(Icons.history, 'PYQs', 3),
-              ],
-            ),
+              );
+            },
+            child: const CircleAvatar(child: Text('A')),
           ),
+          const SizedBox(width: 16),
+        ],
+      ),
+      body: widgetOptions.elementAt(_selectedIndex),
+      bottomNavigationBar: BottomAppBar(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildNavItem(Icons.home, 'Home', 0),
+            _buildNavItem(Icons.menu_book, 'Material', 1),
+            _buildNavItem(
+              Icons.assignment,
+              'Tests',
+              2,
+              hasNotification: _hasUnreadTests,
+            ),
+            _buildNavItem(Icons.history, 'PYQs', 3),
+          ],
         ),
-        if (_showTodoList) // Add this conditional UI
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: TodoListPopup(
-              onClose: _toggleTodoList,
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
@@ -340,12 +302,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
 class HomeTab extends StatelessWidget {
   final String? studentName;
   final String? studentId;
-  const HomeTab({super.key, this.studentName, this.studentId});
+  final String? studentClass;
+  const HomeTab({super.key, this.studentName, this.studentId, this.studentClass});
 
   @override
   Widget build(BuildContext context) {
     developer.log(
-      'Building HomeTab. Received studentId: $studentId',
+      'Building HomeTab. Received studentId: $studentId, studentClass: $studentClass',
       name: 'myapp.home_tab',
     );
     return SingleChildScrollView(
@@ -377,6 +340,59 @@ class HomeTab extends StatelessWidget {
               child: ListTile(title: Text('Loading lectures progress...')),
             ),
           const SizedBox(height: 16),
+          const Text("Today's Tasks", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          SizedBox(
+            height: 200,
+            child: studentClass != null
+                ? StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('daily_tasks')
+                        .where('class', isEqualTo: studentClass)
+                        .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(DateTime.now()))
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return const Center(child: Text('Something went wrong'));
+                      }
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      final tasks = snapshot.data!.docs;
+
+                      if (tasks.isEmpty) {
+                        return const Center(child: Text('No tasks for today.'));
+                      }
+
+                      return ListView.builder(
+                        itemCount: tasks.length,
+                        itemBuilder: (context, index) {
+                          final task = tasks[index];
+                          final taskData = task.data() as Map<String, dynamic>;
+
+                          return Card(
+                            margin: const EdgeInsets.symmetric(vertical: 8.0),
+                            child: ListTile(
+                              title: Text(taskData['task'] ?? 'No Task'),
+                              subtitle: Text(taskData['subject'] ?? 'No Subject'),
+                              trailing: Checkbox(
+                                value: taskData['completed'] ?? false,
+                                onChanged: (bool? value) {
+                                  if (value != null) {
+                                    task.reference.update({'completed': value});
+                                  }
+                                },
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  )
+                : const Center(
+                    child: Text('No class assigned.'),
+                  ),
+          ),
         ],
       ),
     );
