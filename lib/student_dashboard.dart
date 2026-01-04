@@ -8,7 +8,9 @@ import 'tests_page.dart';
 import 'student_pyqs_page.dart';
 import 'study_material_page.dart';
 import 'attendance_report_card.dart';
-import 'lectures_report_card.dart'; 
+import 'lectures_report_card.dart';
+import 'todo_list_popup.dart'; // Import the new popup
+import 'package:intl/intl.dart'; // Import the intl package
 
 class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
@@ -23,6 +25,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
   String? _studentDocumentId;
   bool _hasUnreadNotifications = false;
   bool _hasUnreadTests = false;
+  bool _showTodoList = false; // Add this line
 
   @override
   void initState() {
@@ -30,7 +33,30 @@ class _StudentDashboardState extends State<StudentDashboard> {
     _fetchStudentData();
     _checkUnreadNotifications();
     _checkUnreadTests();
+    _checkTodoList(); // Add this line
   }
+
+  // Add this function
+  Future<void> _checkTodoList() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lastShownDate = prefs.getString('lastTodoListShownDate');
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+    if (lastShownDate != today) {
+      setState(() {
+        _showTodoList = true;
+      });
+      await prefs.setString('lastTodoListShownDate', today);
+    }
+  }
+
+  // Add this function
+  void _toggleTodoList() {
+    setState(() {
+      _showTodoList = !_showTodoList;
+    });
+  }
+
 
   Future<void> _fetchStudentData() async {
     try {
@@ -213,7 +239,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     );
   }
 
-  @override
+ @override
   Widget build(BuildContext context) {
     developer.log(
       'Building StudentDashboard. StudentDocumentId: $_studentDocumentId',
@@ -227,69 +253,86 @@ class _StudentDashboardState extends State<StudentDashboard> {
       const StudentPyqsPage(),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text(
-          'SaiLearn',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_none),
-                onPressed: _showNotificationsPopup,
+    return Stack( // Wrap with a Stack
+      children: [
+        Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            title: const Text(
+              'SaiLearn',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            actions: [
+              IconButton( // Add this IconButton
+                icon: const Icon(Icons.playlist_add_check),
+                onPressed: _toggleTodoList,
               ),
-              if (_hasUnreadNotifications)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints: const BoxConstraints(
-                      minWidth: 8,
-                      minHeight: 8,
-                    ),
+              Stack(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.notifications_none),
+                    onPressed: _showNotificationsPopup,
                   ),
-                ),
+                  if (_hasUnreadNotifications)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 8,
+                          minHeight: 8,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const StudentProfilePage(),
+                    ),
+                  );
+                },
+                child: const CircleAvatar(child: Text('A')),
+              ),
+              const SizedBox(width: 16),
             ],
           ),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const StudentProfilePage(),
+          body: widgetOptions.elementAt(_selectedIndex),
+          bottomNavigationBar: BottomAppBar(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(Icons.home, 'Home', 0),
+                _buildNavItem(Icons.menu_book, 'Material', 1),
+                _buildNavItem(
+                  Icons.assignment,
+                  'Tests',
+                  2,
+                  hasNotification: _hasUnreadTests,
                 ),
-              );
-            },
-            child: const CircleAvatar(child: Text('A')),
-          ),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: widgetOptions.elementAt(_selectedIndex),
-      bottomNavigationBar: BottomAppBar(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(Icons.home, 'Home', 0),
-            _buildNavItem(Icons.menu_book, 'Material', 1),
-            _buildNavItem(
-              Icons.assignment,
-              'Tests',
-              2,
-              hasNotification: _hasUnreadTests,
+                _buildNavItem(Icons.history, 'PYQs', 3),
+              ],
             ),
-            _buildNavItem(Icons.history, 'PYQs', 3),
-          ],
+          ),
         ),
-      ),
+        if (_showTodoList) // Add this conditional UI
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TodoListPopup(
+              onClose: _toggleTodoList,
+            ),
+          ),
+      ],
     );
   }
 }

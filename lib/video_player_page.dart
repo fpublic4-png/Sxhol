@@ -22,7 +22,9 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
   void initState() {
     super.initState();
     final uri = Uri.parse(widget.videoUrl);
-    _controller = WebViewController()..loadRequest(uri);
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..loadRequest(uri);
   }
 
   @override
