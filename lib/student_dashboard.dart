@@ -5,11 +5,10 @@ import 'dart:developer' as developer;
 import 'student_profile_page.dart';
 import 'notifications_popup.dart';
 import 'tests_page.dart';
-import 'ai_doubt_screen.dart';
 import 'student_pyqs_page.dart';
 import 'study_material_page.dart';
 import 'attendance_report_card.dart';
-import 'lectures_report_card.dart'; // Import the new card
+import 'lectures_report_card.dart'; 
 
 class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
@@ -34,7 +33,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
   }
 
   Future<void> _fetchStudentData() async {
-    // ... (existing code, no changes needed here)
     try {
       developer.log(
         'Fetching student data...',
@@ -140,16 +138,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
   }
 
   void _onItemTapped(int index) {
-    if (index == 2) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const AiDoubtScreen()),
-      );
-    } else {
-      setState(() {
-        _selectedIndex = index;
-      });
-    }
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 
   void _showNotificationsPopup() {
@@ -232,7 +223,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final List<Widget> widgetOptions = <Widget>[
       HomeTab(studentName: _studentName, studentId: _studentDocumentId),
       const StudyMaterialPage(),
-      Container(),
       const TestsPage(),
       const StudentPyqsPage(),
     ];
@@ -290,14 +280,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
           children: [
             _buildNavItem(Icons.home, 'Home', 0),
             _buildNavItem(Icons.menu_book, 'Material', 1),
-            _buildNavItem(Icons.lightbulb_outline, 'AI Doubt', 2),
             _buildNavItem(
               Icons.assignment,
               'Tests',
-              3,
+              2,
               hasNotification: _hasUnreadTests,
             ),
-            _buildNavItem(Icons.history, 'PYQs', 4),
+            _buildNavItem(Icons.history, 'PYQs', 3),
           ],
         ),
       ),
