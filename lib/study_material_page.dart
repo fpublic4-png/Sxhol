@@ -15,6 +15,7 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
   bool _isLoading = true;
   String? _documentId;
   String? _studentClass;
+  String? _studentSection; // Added to store the student's section
   String? _loadError;
 
   List<String> _subjects = [];
@@ -61,21 +62,24 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
         final section = studentData['section'];
 
         if (classNumber != null && section != null) {
-          _studentClass = '$classNumber-$section';
+          _studentClass = classNumber;
+          _studentSection = section;
         } else {
           throw Exception(
             'Student document is missing class or section information.',
           );
         }
 
+        final classAndSection = '$classNumber-$section';
+
         // Always load the subject configuration. This is needed for both initial selection and editing.
         final configDoc = await FirebaseFirestore.instance
             .collection('subject_configurations')
-            .doc(_studentClass)
+            .doc(classAndSection)
             .get();
         if (!configDoc.exists) {
           throw Exception(
-            'Subject configuration for class "$_studentClass" not found.',
+            'Subject configuration for class "$classAndSection" not found.',
           );
         }
         final configData = configDoc.data()!;
@@ -285,13 +289,14 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
             subtitle: const Text('View Chapters'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
-              if (_studentClass != null) {
+              if (_studentClass != null && _studentSection != null) {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => ChapterListPage(
                       subject: subject,
                       studentClass: _studentClass!,
+                      studentSection: _studentSection!,
                     ),
                   ),
                 );
@@ -299,7 +304,7 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
-                      'Could not determine student class. Please try again.',
+                      'Could not determine student class or section. Please try again.',
                     ),
                   ),
                 );

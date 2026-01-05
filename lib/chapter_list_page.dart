@@ -5,11 +5,15 @@ import 'chapter_details_page.dart';
 class ChapterListPage extends StatefulWidget {
   final String subject;
   final String studentClass;
+  final String studentSection;
+  final FirebaseFirestore? firestore; // Allow injecting a Firestore instance
 
   const ChapterListPage({
     super.key,
     required this.subject,
     required this.studentClass,
+    required this.studentSection,
+    this.firestore,
   });
 
   @override
@@ -18,21 +22,22 @@ class ChapterListPage extends StatefulWidget {
 
 class _ChapterListPageState extends State<ChapterListPage> {
   late Future<List<DocumentSnapshot>> _chaptersFuture;
+  late FirebaseFirestore _firestore;
 
   @override
   void initState() {
     super.initState();
+    // Use the injected firestore, or the default instance if it's null
+    _firestore = widget.firestore ?? FirebaseFirestore.instance;
     _chaptersFuture = _fetchChapters();
   }
 
   Future<List<DocumentSnapshot>> _fetchChapters() async {
-    final classParts = widget.studentClass.split('-');
-    final studentClassNumber = classParts[0];
-
-    final chaptersQuery = await FirebaseFirestore.instance
+    final chaptersQuery = await _firestore
         .collection('chapters')
         .where('subject', isEqualTo: widget.subject.toLowerCase())
-        .where('class', isEqualTo: studentClassNumber)
+        .where('class', isEqualTo: widget.studentClass)
+        .where('section', isEqualTo: widget.studentSection)
         .get();
     return chaptersQuery.docs;
   }
@@ -69,8 +74,22 @@ class _ChapterListPageState extends State<ChapterListPage> {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text('No chapters found for this subject.'),
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.search_off, size: 80, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No chapters found for your section.',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    'Class: ${widget.studentClass} - ${widget.studentSection}',
+                     style: Theme.of(context).textTheme.bodySmall,
+                  )
+                ],
+              ),
             );
           }
           return ListView.builder(
@@ -91,6 +110,8 @@ class _ChapterListPageState extends State<ChapterListPage> {
                         subject: widget.subject,
                         chapter: chapterName,
                         studentClass: widget.studentClass,
+                        studentSection: widget.studentSection,
+                        firestore: _firestore, // Pass the firestore instance
                       ),
                     ),
                   );

@@ -176,8 +176,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                         children: [
                           _buildProfileDetail(
                             Icons.class_,
-                            'Class',
-                            _studentData?['class'] ?? '',
+                            'Class & Section',
+                            '${_studentData?['class'] ?? ''} - ${_studentData?['section'] ?? ''}',
                           ),
                           _buildProfileDetail(
                             Icons.home_work,
