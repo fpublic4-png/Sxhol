@@ -12,7 +12,8 @@ class AttendanceReportCard extends StatefulWidget {
 }
 
 class _AttendanceReportCardState extends State<AttendanceReportCard> {
-  bool _isExpanded = true;
+  // 1. Set the card to be closed by default.
+  bool _isExpanded = false;
   Map<DateTime, List<String>> _events = {};
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
@@ -118,130 +119,138 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
     return Card(
       margin: const EdgeInsets.all(16.0),
       elevation: 0,
+      clipBehavior: Clip.antiAlias, // Ensures the InkWell ripple effect respects the border radius
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.0),
         side: BorderSide(color: Colors.grey.shade300, width: 1),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _isExpanded = !_isExpanded;
-                });
-              },
-              child: Row(
+      // 2. Wrap the contents in an InkWell to make the whole card tappable.
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _isExpanded = !_isExpanded;
+          });
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 3. The header is now just the title, making it cleaner.
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'Attendance Report',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  // The redundant expand/collapse icon is removed.
+                ],
+              ),
+              // The content below will only show if the card is expanded.
+              if (_isExpanded) ...[
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _buildStatCard(
+                      'Total Days',
+                      _totalDays.toString(),
+                      Colors.grey.shade400,
+                      Colors.black,
                     ),
-                  ),
-                  Icon(_isExpanded ? Icons.expand_less : Icons.expand_more),
-                ],
-              ),
-            ),
-            if (_isExpanded) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _buildStatCard(
-                    'Total Days',
-                    _totalDays.toString(),
-                    Colors.grey.shade400,
-                    Colors.black,
-                  ),
-                  const SizedBox(width: 16),
-                  _buildStatCard(
-                    'Present',
-                    _totalDays > 0
-                        ? '${((_presentDays / _totalDays) * 100).toStringAsFixed(0)}%'
-                        : '0%',
-                    Colors.green,
-                    Colors.green,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _buildStatCard(
-                    'Absent',
-                    _totalDays > 0
-                        ? '${((_absentDays / _totalDays) * 100).toStringAsFixed(0)}%'
-                        : '0%',
-                    Colors.red,
-                    Colors.red,
-                  ),
-                  const SizedBox(width: 16),
-                  _buildStatCard(
-                    'Leave',
-                    _totalDays > 0
-                        ? '${((_leaveDays / _totalDays) * 100).toStringAsFixed(0)}%'
-                        : '0%',
-                    Colors.blue,
-                    Colors.blue,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TableCalendar(
-                firstDay: DateTime.utc(2020, 1, 1),
-                lastDay: DateTime.utc(2030, 12, 31),
-                focusedDay: _focusedDay,
-                selectedDayPredicate: (day) {
-                  return isSameDay(_selectedDay, day);
-                },
-                onDaySelected: (selectedDay, focusedDay) {
-                  setState(() {
-                    _selectedDay = selectedDay;
-                    _focusedDay = focusedDay;
-                  });
-                },
-                eventLoader: (day) {
-                  return _events[DateTime(day.year, day.month, day.day)] ?? [];
-                },
-                calendarBuilders: CalendarBuilders(
-                  prioritizedBuilder: (context, day, focusedDay) {
-                    final events =
-                        _events[DateTime(day.year, day.month, day.day)] ?? [];
-                    if (events.isNotEmpty) {
-                      String status = events.first;
-                      Color? color;
-                      if (status == 'Present') {
-                        color = Colors.green.shade200;
-                      } else if (status == 'Absent') {
-                        color = Colors.red.shade200;
-                      } else if (status == 'Leave') {
-                        color = Colors.blue.shade200;
-                      }
-                      if (color != null) {
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                          ),
-                          margin: const EdgeInsets.all(6.0),
-                          child: Center(
-                            child: Text(
-                              '${day.day}',
-                              style: const TextStyle(color: Colors.black),
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                    return null;
-                  },
+                    const SizedBox(width: 16),
+                    _buildStatCard(
+                      'Present',
+                      _totalDays > 0
+                          ? '${((_presentDays / _totalDays) * 100).toStringAsFixed(0)}%'
+                          : '0%',
+                      Colors.green,
+                      Colors.green,
+                    ),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _buildStatCard(
+                      'Absent',
+                      _totalDays > 0
+                          ? '${((_absentDays / _totalDays) * 100).toStringAsFixed(0)}%'
+                          : '0%',
+                      Colors.red,
+                      Colors.red,
+                    ),
+                    const SizedBox(width: 16),
+                    _buildStatCard(
+                      'Leave',
+                      _totalDays > 0
+                          ? '${((_leaveDays / _totalDays) * 100).toStringAsFixed(0)}%'
+                          : '0%',
+                      Colors.blue,
+                      Colors.blue,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TableCalendar(
+                  firstDay: DateTime.utc(2020, 1, 1),
+                  lastDay: DateTime.utc(2030, 12, 31),
+                  focusedDay: _focusedDay,
+                  headerStyle: const HeaderStyle(
+                    formatButtonVisible: false,
+                    titleCentered: true,
+                  ),
+                  selectedDayPredicate: (day) {
+                    return isSameDay(_selectedDay, day);
+                  },
+                  onDaySelected: (selectedDay, focusedDay) {
+                    setState(() {
+                      _selectedDay = selectedDay;
+                      _focusedDay = focusedDay;
+                    });
+                  },
+                  eventLoader: (day) {
+                    return _events[DateTime(day.year, day.month, day.day)] ?? [];
+                  },
+                  calendarBuilders: CalendarBuilders(
+                    prioritizedBuilder: (context, day, focusedDay) {
+                      final events =
+                          _events[DateTime(day.year, day.month, day.day)] ?? [];
+                      if (events.isNotEmpty) {
+                        String status = events.first;
+                        Color? color;
+                        if (status == 'Present') {
+                          color = Colors.green.shade200;
+                        } else if (status == 'Absent') {
+                          color = Colors.red.shade200;
+                        } else if (status == 'Leave') {
+                          color = Colors.blue.shade200;
+                        }
+                        if (color != null) {
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                            ),
+                            margin: const EdgeInsets.all(6.0),
+                            child: Center(
+                              child: Text(
+                                '${day.day}',
+                                style: const TextStyle(color: Colors.black),
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -39,10 +39,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   Future<void> _fetchStudentDataAndTasks() async {
     await _fetchStudentData();
-    // Only show the popup if we have the necessary student info
     if (_studentDocumentId != null && _studentClass != null && _studentSection != null) {
       _showDailyTasksPopupIfNeeded();
-      _checkUnreadTasks(); // Also check tasks after fetching data
+      _checkUnreadTasks();
     }
   }
 
@@ -98,7 +97,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        // Corrected: Pass only the required studentId parameter.
         return DailyTasksPopup(
           studentId: _studentDocumentId,
         );
@@ -106,14 +104,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
     ).then((_) => _checkUnreadTasks());
   }
 
-  // This function is updated to use the new data model.
   Future<void> _checkUnreadTasks() async {
     if (_studentDocumentId == null) return;
 
     final String today = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
     try {
-      // 1. Get the master list of tasks for today.
       final dailyTasksSnapshot = await FirebaseFirestore.instance
           .collection('daily_tasks')
           .where('class_name', isEqualTo: _studentClass)
@@ -127,7 +123,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
         return;
       }
 
-      // 2. Get the student's completed tasks for today.
       final studentTasksSnapshot = await FirebaseFirestore.instance
           .collection('students')
           .doc(_studentDocumentId)
@@ -138,7 +133,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
       final completedTasks = studentTasksSnapshot.docs.length;
 
-      // 3. If the number of completed tasks is less than the total, there are unread tasks.
       if (mounted) {
         setState(() {
           _hasUnreadTasks = completedTasks < totalTasks;
@@ -162,8 +156,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
       final notificationsSnapshot = await FirebaseFirestore.instance
           .collection('notifications')
-          // This should ideally be targeted per-student
-          // For now, we check a general 'isRead' which might not be ideal
           .where('isRead', isEqualTo: false)
           .limit(1)
           .get();
@@ -179,7 +171,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
   }
 
   Future<void> _checkUnreadTests() async {
-    // This logic would need to be implemented based on how tests are tracked
     if (mounted) {
       setState(() {
         _hasUnreadTests = false; // Placeholder
@@ -210,35 +201,48 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   Widget _buildNavItem(IconData icon, String label, int index, {bool hasNotification = false}) {
     final isSelected = _selectedIndex == index;
+    final Color itemColor = isSelected ? Colors.green : Colors.grey;
+
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => _onItemTapped(index),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeIn,
-            transform: isSelected ? (Matrix4.identity()..scale(1.2)) : Matrix4.identity(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: isSelected ? Colors.green : Colors.grey, size: 24),
-                const SizedBox(height: 2),
-                Text(label, style: TextStyle(color: isSelected ? Colors.green : Colors.grey, fontSize: 12)),
-              ],
-            ),
-          ),
-          if (hasNotification)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
+      child: Center(
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeIn,
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.green.withOpacity(0.15) : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: itemColor, size: 24),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: TextStyle(color: itemColor, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
             ),
-        ],
+            if (hasNotification)
+              Positioned(
+                top: -2,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                  constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -255,43 +259,58 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        // 1. Reverted title to use default AppBar text color for visibility.
         title: const Text('SaiLearn', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.playlist_add_check),
-                onPressed: _showDailyTasksPopup,
+          InkWell(
+            onTap: _showDailyTasksPopup,
+            customBorder: const CircleBorder(),
+            child: Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  // 2. Reverted icon to use default AppBar icon color.
+                  const Icon(Icons.playlist_add_check),
+                  if (_hasUnreadTasks)
+                    Positioned(
+                      top: -4,
+                      right: -4,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                        constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
+                      ),
+                    ),
+                ],
               ),
-              if (_hasUnreadTasks)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                    constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
-                  ),
-                ),
-            ],
+            ),
           ),
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_none),
-                onPressed: _showNotificationsPopup,
+          InkWell(
+            onTap: _showNotificationsPopup,
+            customBorder: const CircleBorder(),
+            child: Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  // 3. Reverted icon to use default AppBar icon color.
+                  const Icon(Icons.notifications_none),
+                  if (_hasUnreadNotifications)
+                    Positioned(
+                      top: -4,
+                      right: -4,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                        constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
+                      ),
+                    ),
+                ],
               ),
-              if (_hasUnreadNotifications)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                    constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
-                  ),
-                ),
-            ],
+            ),
           ),
           GestureDetector(
             onTap: () {
@@ -300,20 +319,23 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 MaterialPageRoute(builder: (context) => const StudentProfilePage()),
               );
             },
-            child: const CircleAvatar(child: Text('A')), // Placeholder for profile picture
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0),
+              child: CircleAvatar(
+                child: Text('A'), // Placeholder
+              ),
+            ),
           ),
-          const SizedBox(width: 16),
         ],
       ),
       body: widgetOptions.elementAt(_selectedIndex),
       bottomNavigationBar: BottomAppBar(
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _buildNavItem(Icons.home, 'Home', 0),
-            _buildNavItem(Icons.menu_book, 'Material', 1),
-            _buildNavItem(Icons.assignment, 'Tests', 2, hasNotification: _hasUnreadTests),
-            _buildNavItem(Icons.history, 'PYQs', 3),
+            Expanded(child: _buildNavItem(Icons.home, 'Home', 0)),
+            Expanded(child: _buildNavItem(Icons.menu_book, 'Material', 1)),
+            Expanded(child: _buildNavItem(Icons.assignment, 'Tests', 2, hasNotification: _hasUnreadTests)),
+            Expanded(child: _buildNavItem(Icons.history, 'PYQs', 3)),
           ],
         ),
       ),
