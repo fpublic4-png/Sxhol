@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Import for SystemNavigator
 import 'package:firebase_core/firebase_core.dart';
 import 'package:myapp/admin_dashboard.dart';
 import 'package:myapp/admin_login_page.dart';
@@ -32,7 +33,6 @@ void main() async {
   runApp(const MyApp());
 }
 
-// 1. Converted to a StatefulWidget to manage the back-button logic.
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
@@ -41,47 +41,59 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  // 2. A navigator key to access the navigator's state.
   final _navigatorKey = GlobalKey<NavigatorState>();
   DateTime? _lastPressed;
 
   @override
   Widget build(BuildContext context) {
-    // 3. The WillPopScope is now at the root of the app.
     return MaterialApp(
-      // 4. The navigatorKey is assigned to the MaterialApp.
       navigatorKey: _navigatorKey,
       title: 'SaiLearn',
       theme: ThemeData(
         primarySwatch: Colors.green,
         visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
-      home: WillPopScope(
-        onWillPop: () async {
-          // First, check if the current navigator can be popped.
-          final didPop = await _navigatorKey.currentState?.maybePop() ?? false;
-
-          // If it can be popped (i.e., we're not on the main screen),
-          // then the back button will work as normal.
+      home: PopScope(
+        canPop: false,
+        onPopInvoked: (didPop) {
           if (didPop) {
-            return false;
+            return;
           }
 
-          // If we can't pop, we're on the main screen.
-          // Now, we implement the "press again to exit" logic.
-          final now = DateTime.now();
-          if (_lastPressed == null ||
-              now.difference(_lastPressed!) > const Duration(seconds: 2)) {
-            _lastPressed = now;
-            ScaffoldMessenger.of(_navigatorKey.currentContext!).showSnackBar(
-              const SnackBar(
-                content: Text('Press back again to exit'),
-                duration: Duration(seconds: 2),
-              ),
-            );
-            return false; // Don't exit the app yet.
+          final navigator = _navigatorKey.currentState;
+          if (navigator == null) {
+            return;
           }
-          return true; // Exit the app.
+          
+          // Get the current route to check if it's a dashboard
+          String? currentRouteName;
+          navigator.popUntil((route) {
+            currentRouteName = route.settings.name;
+            return true; // This prevents popUntil from actually popping any routes
+          });
+
+          final isDashboard = ['/student_dashboard', '/teacher_dashboard', '/admin_dashboard'].contains(currentRouteName);
+
+          // If we are on a dashboard, or if we can't pop any further (we're at the root)
+          if (isDashboard || !navigator.canPop()) {
+            final now = DateTime.now();
+            if (_lastPressed == null ||
+                now.difference(_lastPressed!) > const Duration(seconds: 2)) {
+              _lastPressed = now;
+              ScaffoldMessenger.of(navigator.context).showSnackBar(
+                const SnackBar(
+                  content: Text('Press back again to exit'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            } else {
+              // If pressed again within 2 seconds, exit the app.
+              SystemNavigator.pop();
+            }
+          } else {
+            // If it's not a dashboard and we can pop, then just perform the pop.
+            navigator.pop();
+          }
         },
         child: const AuthWrapper(),
       ),

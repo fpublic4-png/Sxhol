@@ -198,6 +198,7 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
                   firstDay: DateTime.utc(2020, 1, 1),
                   lastDay: DateTime.utc(2030, 12, 31),
                   focusedDay: _focusedDay,
+                  availableGestures: AvailableGestures.horizontalSwipe,
                   headerStyle: const HeaderStyle(
                     formatButtonVisible: false,
                     titleCentered: true,
