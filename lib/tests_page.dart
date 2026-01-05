@@ -21,13 +21,14 @@ class _TestsPageState extends State<TestsPage>
   Map<String, String> _testScores = {}; // Map<testId, score>
   bool _isLoading = true;
   String? _studentClass;
+  String? _studentSection;
+  List<String>? _studentSubjects;
   String? _userId;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    // Add a listener to rebuild the widget when the tab selection changes.
     _tabController.addListener(() {
       if (mounted) {
         setState(() {});
@@ -65,7 +66,18 @@ class _TestsPageState extends State<TestsPage>
           .get();
       if (studentDoc.exists) {
         final data = studentDoc.data();
-        _studentClass = data?['class'];
+        if (data != null && data['class'] is String) {
+          final classParts = (data['class'] as String).split('-');
+          if (classParts.length == 2) {
+            _studentClass = classParts[0];
+            _studentSection = classParts[1];
+          } else {
+            _studentClass = data['class'];
+          }
+        }
+        if (data != null && data['subjects'] is List) {
+          _studentSubjects = (data['subjects'] as List).cast<String>();
+        }
       } else {
         final studentQuery = await FirebaseFirestore.instance
             .collection('students')
@@ -73,7 +85,18 @@ class _TestsPageState extends State<TestsPage>
             .get();
         if (studentQuery.docs.isNotEmpty) {
           final data = studentQuery.docs.first.data();
-          _studentClass = data['class'];
+          if (data['class'] is String) {
+            final classParts = (data['class'] as String).split('-');
+            if (classParts.length == 2) {
+              _studentClass = classParts[0];
+              _studentSection = classParts[1];
+            } else {
+              _studentClass = data['class'];
+            }
+          }
+          if (data['subjects'] is List) {
+            _studentSubjects = (data['subjects'] as List).cast<String>();
+          }
         }
       }
     } catch (e, s) {
@@ -87,26 +110,32 @@ class _TestsPageState extends State<TestsPage>
   }
 
   Future<void> _fetchAndSortTests() async {
-    if (_studentClass == null) return;
+    if (_studentClass == null || _studentSection == null) return;
 
     try {
-      final testsSnapshot = await FirebaseFirestore.instance
+      Query query = FirebaseFirestore.instance
           .collection('tests')
           .where('class', isEqualTo: _studentClass)
-          .get();
+          .where('section', isEqualTo: _studentSection);
+
+      final testsSnapshot = await query.get();
 
       List<Map<String, dynamic>> weekly = [];
       List<Map<String, dynamic>> monthly = [];
 
       for (var doc in testsSnapshot.docs) {
-        final data = doc.data();
+        final data = doc.data() as Map<String, dynamic>;
         data['id'] = doc.id;
         final type = data['type'] as String?;
+        final subject = data['subject'] as String?;
 
-        if (type == 'Weekly') {
-          weekly.add(data);
-        } else if (type == 'Monthly') {
-          monthly.add(data);
+        if (_studentSubjects == null ||
+            _studentSubjects!.contains(subject)) {
+          if (type == 'Weekly') {
+            weekly.add(data);
+          } else if (type == 'Monthly') {
+            monthly.add(data);
+          }
         }
       }
 
@@ -209,7 +238,6 @@ class _TestsPageState extends State<TestsPage>
               ),
             ),
             const SizedBox(height: 20),
-            // Restyled TabBar
             Container(
               height: 45,
               decoration: BoxDecoration(
@@ -218,17 +246,17 @@ class _TestsPageState extends State<TestsPage>
               ),
               child: TabBar(
                 controller: _tabController,
-                indicator: const BoxDecoration(), // No sliding indicator
-                labelColor: Colors.green, // Selected text is green
-                unselectedLabelColor: Colors.black54, // Unselected text is grey
+                indicator: const BoxDecoration(),
+                labelColor: Colors.green,
+                unselectedLabelColor: Colors.black54,
                 labelStyle: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                ), // Larger, bold text for selected tab
+                ),
                 unselectedLabelStyle: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.normal,
-                ), // Normal text for unselected tab
+                ),
                 tabs: const [
                   Tab(text: 'Weekly Tests'),
                   Tab(text: 'Monthly Tests'),
@@ -236,7 +264,6 @@ class _TestsPageState extends State<TestsPage>
               ),
             ),
             const SizedBox(height: 20),
-            // Replaced TabBarView with a fading animation
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
@@ -244,11 +271,11 @@ class _TestsPageState extends State<TestsPage>
                       duration: const Duration(milliseconds: 300),
                       transitionBuilder:
                           (Widget child, Animation<double> animation) {
-                            return FadeTransition(
-                              opacity: animation,
-                              child: child,
-                            );
-                          },
+                        return FadeTransition(
+                          opacity: animation,
+                          child: child,
+                        );
+                      },
                       child: IndexedStack(
                         key: ValueKey<int>(_tabController.index),
                         index: _tabController.index,
@@ -282,7 +309,7 @@ class _TestsPageState extends State<TestsPage>
         return TestCard(
           test: test,
           score: score,
-          onStartTest: () => _navigateToTest(test['id']),
+          onStartTest: () => _navigateToTest(test['id']!),
         );
       },
     );
@@ -312,6 +339,9 @@ class TestCard extends StatelessWidget {
       } catch (e) {
         formattedDate = test['date'];
       }
+    } else if (test['date'] is Timestamp) {
+      testDate = (test['date'] as Timestamp).toDate();
+      formattedDate = DateFormat('MMMM d, y').format(testDate);
     }
 
     final questionsCount = (test['questions'] as List?)?.length ?? 0;
