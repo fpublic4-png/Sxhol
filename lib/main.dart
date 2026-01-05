@@ -32,18 +32,59 @@ void main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+// 1. Converted to a StatefulWidget to manage the back-button logic.
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  // 2. A navigator key to access the navigator's state.
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  DateTime? _lastPressed;
+
+  @override
   Widget build(BuildContext context) {
+    // 3. The WillPopScope is now at the root of the app.
     return MaterialApp(
+      // 4. The navigatorKey is assigned to the MaterialApp.
+      navigatorKey: _navigatorKey,
       title: 'SaiLearn',
       theme: ThemeData(
         primarySwatch: Colors.green,
         visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
-      home: const AuthWrapper(), // Set AuthWrapper as the home
+      home: WillPopScope(
+        onWillPop: () async {
+          // First, check if the current navigator can be popped.
+          final didPop = await _navigatorKey.currentState?.maybePop() ?? false;
+
+          // If it can be popped (i.e., we're not on the main screen),
+          // then the back button will work as normal.
+          if (didPop) {
+            return false;
+          }
+
+          // If we can't pop, we're on the main screen.
+          // Now, we implement the "press again to exit" logic.
+          final now = DateTime.now();
+          if (_lastPressed == null ||
+              now.difference(_lastPressed!) > const Duration(seconds: 2)) {
+            _lastPressed = now;
+            ScaffoldMessenger.of(_navigatorKey.currentContext!).showSnackBar(
+              const SnackBar(
+                content: Text('Press back again to exit'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+            return false; // Don't exit the app yet.
+          }
+          return true; // Exit the app.
+        },
+        child: const AuthWrapper(),
+      ),
       routes: {
         '/login': (context) => const LoginPage(),
         '/student_login': (context) => const StudentLoginPage(),

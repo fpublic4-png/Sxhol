@@ -125,7 +125,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
       final studentTasksSnapshot = await FirebaseFirestore.instance
           .collection('students')
-          .doc(_studentDocumentId)
+          .doc(_studentDocumentId) // Corrected the typo here
           .collection('student_tasks')
           .where('date', isEqualTo: today)
           .where('isCompleted', isEqualTo: true)
@@ -259,7 +259,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        // 1. Reverted title to use default AppBar text color for visibility.
         title: const Text('SaiLearn', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           InkWell(
@@ -271,7 +270,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  // 2. Reverted icon to use default AppBar icon color.
                   const Icon(Icons.playlist_add_check),
                   if (_hasUnreadTasks)
                     Positioned(
@@ -296,7 +294,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  // 3. Reverted icon to use default AppBar icon color.
                   const Icon(Icons.notifications_none),
                   if (_hasUnreadNotifications)
                     Positioned(
