@@ -6,14 +6,12 @@ class ChapterListPage extends StatefulWidget {
   final String subject;
   final String studentClass;
   final String studentSection;
-  final FirebaseFirestore? firestore; // Allow injecting a Firestore instance
 
   const ChapterListPage({
     super.key,
     required this.subject,
     required this.studentClass,
     required this.studentSection,
-    this.firestore,
   });
 
   @override
@@ -27,8 +25,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
   @override
   void initState() {
     super.initState();
-    // Use the injected firestore, or the default instance if it's null
-    _firestore = widget.firestore ?? FirebaseFirestore.instance;
+    _firestore = FirebaseFirestore.instance;
     _chaptersFuture = _fetchChapters();
   }
 
@@ -109,9 +106,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
                       builder: (context) => ChapterDetailsPage(
                         subject: widget.subject,
                         chapter: chapterName,
-                        studentClass: widget.studentClass,
-                        studentSection: widget.studentSection,
-                        firestore: _firestore, // Pass the firestore instance
+                        studentClass: '${widget.studentClass}-${widget.studentSection}',
                       ),
                     ),
                   );
