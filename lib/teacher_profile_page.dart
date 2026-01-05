@@ -37,7 +37,7 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
       if (teacherQuery.docs.isNotEmpty) {
         final teacherDoc = teacherQuery.docs.first;
         setState(() {
-          _profilePictureUrl = (teacherDoc.data())['profilePicture'];
+          _profilePictureUrl = (teacherDoc.data() as Map<String, dynamic>)['profilePicture'];
         });
         return teacherDoc;
       } else {
@@ -49,14 +49,16 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
   }
 
   String _getInitials(String name) {
-    final names = name.split(' ');
+    if (name.isEmpty) {
+      return '';
+    }
+    final names = name.trim().split(' ');
     if (names.length > 1) {
       return names.first.substring(0, 1).toUpperCase() +
           names.last.substring(0, 1).toUpperCase();
-    } else if (names.isNotEmpty) {
+    } else {
       return names.first.substring(0, 1).toUpperCase();
     }
-    return '';
   }
 
   String _getClassTeacherInfo(Map<String, dynamic> teacherData) {

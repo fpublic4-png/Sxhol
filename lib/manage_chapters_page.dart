@@ -36,7 +36,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
     final prefs = await SharedPreferences.getInstance();
     final userEmail = prefs.getString('userEmail');
     if (userEmail == null) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
       return;
     }
 
@@ -47,42 +47,47 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
           .limit(1)
           .get();
 
-      if (teacherQuery.docs.isNotEmpty) {
-        final teacherDoc = teacherQuery.docs.first;
-        _teacherId = teacherDoc.id;
-        final teacherData = teacherDoc.data();
+      if (mounted) {
+        if (teacherQuery.docs.isNotEmpty) {
+          final teacherDoc = teacherQuery.docs.first;
+          _teacherId = teacherDoc.id;
+          final teacherData = teacherDoc.data();
 
-        final List<String> loadedClasses = [];
-        if (teacherData['classes_taught'] is Map) {
-          (teacherData['classes_taught'] as Map).forEach((className, sections) {
-            if (sections is List) {
-              for (var section in sections) {
-                loadedClasses.add('$className-$section');
+          final List<String> loadedClasses = [];
+          if (teacherData['classes_taught'] is Map) {
+            (teacherData['classes_taught'] as Map)
+                .forEach((className, sections) {
+              if (sections is List) {
+                for (var section in sections) {
+                  loadedClasses.add('$className-$section');
+                }
               }
-            }
+            });
+          }
+
+          final List<String> loadedSubjects = teacherData['subjects'] != null
+              ? List<String>.from(teacherData['subjects'])
+              : [];
+
+          setState(() {
+            _classes = loadedClasses;
+            _subjects = loadedSubjects;
+            _isLoading = false;
           });
+        } else {
+          setState(() => _isLoading = false);
         }
-
-        final List<String> loadedSubjects = teacherData['subjects'] != null
-            ? List<String>.from(teacherData['subjects'])
-            : [];
-
-        setState(() {
-          _classes = loadedClasses;
-          _subjects = loadedSubjects;
-          _isLoading = false;
-        });
-      } else {
-        setState(() => _isLoading = false);
       }
     } catch (e) {
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error loading data: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error loading data: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -91,39 +96,45 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
       try {
         final classParts = _selectedClass?.split('-');
         final className = classParts?[0];
-        final section = classParts != null && classParts.length > 1
-            ? classParts[1]
-            : null;
+        final section =
+            classParts != null && classParts.length > 1 ? classParts[1] : null;
 
         await FirebaseFirestore.instance.collection('chapters').add({
           'name': _chapterNameController.text.trim(),
           'class': className,
           'section': section,
-          'subject': _selectedSubject,
-          'teacherId': _teacherId,
+          'subject': _selectedSubject?.toLowerCase().trim(),
+          'teacherId': _teacherId, // Keep creator's ID for reference
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Chapter added successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Chapter added successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
 
         _chapterNameController.clear();
-        setState(() {
-          _selectedClass = null;
-          _selectedSubject = null;
-        });
+        
+        // Reset the form, but keep the dropdowns selected to allow adding multiple chapters easily
         _formKey.currentState?.reset();
+        setState(() {
+           _chapterNameController.clear();
+        });
+
+
         FocusScope.of(context).unfocus();
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to add chapter: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to add chapter: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     }
   }
@@ -134,19 +145,23 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
           .collection('chapters')
           .doc(docId)
           .delete();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Chapter deleted successfully.'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Chapter deleted successfully.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error deleting chapter: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error deleting chapter: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -216,22 +231,26 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
                       'name': nameController.text.trim(),
                       'class': className,
                       'section': section,
-                      'subject': subject,
+                      'subject': subject?.toLowerCase().trim(),
                     });
-                    Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Chapter updated successfully!'),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
+                    if (mounted) {
+                      Navigator.of(context).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Chapter updated successfully!'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
                   } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Failed to update chapter: $e'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to update chapter: $e'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
                   }
                 }
               },
@@ -314,7 +333,11 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
               value: _selectedClass,
               items: _classes,
               hint: 'Select Class',
-              onChanged: (val) => setState(() => _selectedClass = val),
+              onChanged: (val) => setState(() {
+                _selectedClass = val;
+                // Optionally reset subject when class changes
+                // _selectedSubject = null;
+              }),
               validator: (val) => val == null ? 'Please select a class' : null,
             ),
             const SizedBox(height: 16),
@@ -417,7 +440,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          initialValue: dropdownValue,
+          value: dropdownValue,
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
@@ -442,7 +465,42 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
     );
   }
 
+  // --- CORRECTED CHAPTER LIST ---
   Widget _buildChapterList() {
+    // If class or subject aren't selected, show a prompt.
+    if (_selectedClass == null || _selectedSubject == null) {
+      return Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 48.0, horizontal: 24.0),
+            child: Text(
+              'Please select a class and subject to view the chapter list.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey, fontSize: 16),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Build the query based on selected class and subject
+    final classParts = _selectedClass!.split('-');
+    final className = classParts[0];
+    final section = classParts.length > 1 ? classParts[1] : null;
+
+    Query query = FirebaseFirestore.instance
+        .collection('chapters')
+        .where('class', isEqualTo: className)
+        .where('subject', isEqualTo: _selectedSubject?.toLowerCase().trim());
+
+    if (section != null) {
+      query = query.where('section', isEqualTo: section);
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -456,10 +514,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         ],
       ),
       child: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('chapters')
-            .where('teacherId', isEqualTo: _teacherId)
-            .snapshots(),
+        stream: query.snapshots(), // Use the dynamic query
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
@@ -474,7 +529,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
-                  "An error occurred.",
+                  "An error occurred: ${snapshot.error}",
                   style: const TextStyle(color: Colors.red),
                 ),
               ),
@@ -485,7 +540,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
               child: Padding(
                 padding: EdgeInsets.all(48.0),
                 child: Text(
-                  'No chapters found.',
+                  'No chapters found for this selection.',
                   style: TextStyle(color: Colors.grey),
                 ),
               ),

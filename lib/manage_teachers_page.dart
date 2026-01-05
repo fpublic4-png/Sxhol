@@ -404,7 +404,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
             if (_formKey.currentState!.validate()) {
               final subjectsList = _subjectsController.text
                   .split(',')
-                  .map((s) => s.trim())
+                  .map((s) => s.trim().toLowerCase())
                   .where((s) => s.isNotEmpty)
                   .toList();
 

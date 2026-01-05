@@ -241,7 +241,9 @@ class _UploadLecturesScreenState extends State<UploadLecturesScreen> {
     }
   }
 
-  Future<void> _loadChapters(String classSection, String subject) async {
+   Future<void> _loadChapters(String classSection, String subject) async {
+    if (!mounted) return;
+
     setState(() {
       _chapters = [];
       _selectedChapter = null;
@@ -253,7 +255,6 @@ class _UploadLecturesScreenState extends State<UploadLecturesScreen> {
       final sectionName = classParts.length > 1 ? classParts[1].trim() : null;
       final subjectClean = subject.toLowerCase().trim();
 
-      // Query based ONLY on class, subject, and section, as you requested.
       Query query = FirebaseFirestore.instance
           .collection('chapters')
           .where('class', isEqualTo: className)
@@ -266,13 +267,18 @@ class _UploadLecturesScreenState extends State<UploadLecturesScreen> {
       final chaptersSnapshot = await query.get();
 
       if (mounted) {
-        final chapterNames = chaptersSnapshot.docs
-            .map(
-              (doc) => (doc.data() as Map<String, dynamic>)['name'] as String,
-            )
-            .where((name) => name.isNotEmpty)
-            .toSet()
-            .toList();
+        //
+        // **FIXED DATA PARSING:** This code now safely checks if the document
+        // data and the 'name' field exist before trying to use them.
+        // This prevents the app from crashing if the data is malformed.
+        //
+        final chapterNames = chaptersSnapshot.docs.map((doc) {
+          final data = doc.data() as Map<String, dynamic>?;
+          return data?['name'] as String?; // Safely get the name
+        }).where((name) => name != null && name.isNotEmpty) // Filter out any null or empty names
+          .cast<String>()
+          .toSet()
+          .toList();
 
         setState(() {
           _chapters = chapterNames;
@@ -281,16 +287,23 @@ class _UploadLecturesScreenState extends State<UploadLecturesScreen> {
         if (chapterNames.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('No chapters found for this specific selection.'),
+              content: Text('No chapters found for this class and subject.'),
+              backgroundColor: Colors.orange,
             ),
           );
         }
       }
-    } catch (e) {
+    } catch (e, s) {
+      // Catch and log the specific error for better debugging
+      debugPrint('Error loading chapters: $e');
+      debugPrint(s.toString());
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error loading chapters: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('An error occurred while loading chapters.'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }
@@ -711,7 +724,9 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
     }
   }
 
-  Future<void> _loadChapters(String classSection, String subject) async {
+   Future<void> _loadChapters(String classSection, String subject) async {
+    if (!mounted) return;
+
     setState(() {
       _chapters = [];
       _selectedChapter = null;
@@ -723,7 +738,6 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
       final sectionName = classParts.length > 1 ? classParts[1].trim() : null;
       final subjectClean = subject.toLowerCase().trim();
 
-      // Query based ONLY on class, subject, and section, as you requested.
       Query query = FirebaseFirestore.instance
           .collection('chapters')
           .where('class', isEqualTo: className)
@@ -736,13 +750,18 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
       final chaptersSnapshot = await query.get();
 
       if (mounted) {
-        final chapterNames = chaptersSnapshot.docs
-            .map(
-              (doc) => (doc.data() as Map<String, dynamic>)['name'] as String,
-            )
-            .where((name) => name.isNotEmpty)
-            .toSet()
-            .toList();
+        //
+        // **FIXED DATA PARSING:** This code now safely checks if the document
+        // data and the 'name' field exist before trying to use them.
+        // This prevents the app from crashing if the data is malformed.
+        //
+        final chapterNames = chaptersSnapshot.docs.map((doc) {
+          final data = doc.data() as Map<String, dynamic>?;
+          return data?['name'] as String?; // Safely get the name
+        }).where((name) => name != null && name.isNotEmpty) // Filter out any null or empty names
+          .cast<String>()
+          .toSet()
+          .toList();
 
         setState(() {
           _chapters = chapterNames;
@@ -751,24 +770,25 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         if (chapterNames.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('No chapters found for this specific selection.'),
+              content: Text('No chapters found for this class and subject.'),
+              backgroundColor: Colors.orange,
             ),
           );
         }
       }
-    } catch (e) {
+    } catch (e, s) {
+      // Catch and log the specific error for better debugging
+      debugPrint('Error loading chapters: $e');
+      debugPrint(s.toString());
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error loading chapters: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('An error occurred while loading chapters.'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
-  }
-
-  void _addQuestion() {
-    setState(() {
-      _questions.add(PracticeQuestion());
-    });
   }
 
   Future<void> _uploadMaterial() async {
@@ -1042,6 +1062,12 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
         ),
       ),
     );
+  }
+
+  void _addQuestion() {
+    setState(() {
+      _questions.add(PracticeQuestion());
+    });
   }
 
   Widget _buildMaterialHistory() {
