@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import 'dart:developer' as developer;
+import 'task_completion_details_page.dart';
 
 class ManageTodoListPage extends StatefulWidget {
   const ManageTodoListPage({super.key});
@@ -71,8 +72,6 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
       }
 
       final teacherData = teacherQuery.docs.first.data();
-      developer.log('Fetched teacher data: $teacherData',
-          name: 'myapp.manage_todo_list');
 
       final isClassTeacher = teacherData['isClassTeacher'] as bool? ?? false;
       final classTeacherClass = teacherData['classTeacherClass'] as String?;
@@ -101,7 +100,6 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
     }
   }
 
-  // This function is now corrected to read the correct data structure.
   Future<void> _fetchClassDetails() async {
     if (!mounted || _classTeacherClass == null || _classTeacherSection == null) return;
 
@@ -123,13 +121,11 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
     if (subjectConfigDoc.exists) {
       final docData = subjectConfigDoc.data()!;
 
-      // 1. Get compulsory subjects
       final compulsoryData = docData['compulsorySubjects'];
       if (compulsoryData is List) {
         allSubjects.addAll(List<String>.from(compulsoryData));
       }
 
-      // 2. Get selective subjects from the correct map structure
       final selectiveGroupsData = docData['selectiveSubjectGroups'];
       if (selectiveGroupsData is Map) {
         for (var groupSubjects in selectiveGroupsData.values) {
@@ -139,18 +135,11 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
         }
       }
 
-      // Use a Set to remove duplicates and then convert back to a list
       if (allSubjects.isNotEmpty) {
         allSubjects = allSubjects.toSet().toList();
-        allSubjects.sort(); // Sorting for consistent order
+        allSubjects.sort();
         selectedSubject = allSubjects.first;
       }
-
-      developer.log('Found all subjects (compulsory + selective): $allSubjects',
-          name: 'myapp.manage_todo_list');
-    } else {
-      developer.log('No subject configuration found for $classAndSection',
-          name: 'myapp.manage_todo_list', level: 900);
     }
 
     if (mounted) {
@@ -162,8 +151,9 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
     }
   }
 
+  // This function is now updated to avoid complex collectionGroup queries.
   Future<List<Map<String, dynamic>>> _fetchTasksWithCompletionCounts() async {
-    // ... (rest of the function is unchanged)
+    // 1. Fetch all daily tasks for the selected date and class.
     final dailyTasksSnapshot = await FirebaseFirestore.instance
         .collection('daily_tasks')
         .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(_selectedDate))
@@ -172,8 +162,11 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
         .get();
     final dailyTasks = dailyTasksSnapshot.docs;
 
-    if (dailyTasks.isEmpty) return [];
+    if (dailyTasks.isEmpty) {
+      return [];
+    }
 
+    // 2. Fetch all students in the class.
     final studentQuery = await FirebaseFirestore.instance
         .collection('students')
         .where('class', isEqualTo: _classTeacherClass)
@@ -182,49 +175,46 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
     final studentIds = studentQuery.docs.map((doc) => doc.id).toList();
 
     if (studentIds.isEmpty) {
-      return dailyTasks
-          .map((task) => {
-                'taskData': task.data(),
-                'taskId': task.id,
-                'completionCount': 0,
-              })
-          .toList();
+      return dailyTasks.map((task) => {
+        'taskData': task.data(),
+        'taskId': task.id,
+        'completionCount': 0,
+      }).toList();
     }
 
-    final List<Future<QuerySnapshot>> studentTaskFutures = studentIds
-        .map((id) => FirebaseFirestore.instance
+    // 3. For each student, fetch their completed tasks for the day.
+    final List<Future<QuerySnapshot>> studentTaskFutures = studentIds.map((id) => 
+        FirebaseFirestore.instance
             .collection('students')
             .doc(id)
             .collection('student_tasks')
-            .where('date',
-                isEqualTo: DateFormat('yyyy-MM-dd').format(_selectedDate))
+            .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(_selectedDate))
             .where('isCompleted', isEqualTo: true)
-            .get())
-        .toList();
+            .get()
+    ).toList();
 
-    final List<QuerySnapshot> studentTaskSnapshots =
-        await Future.wait(studentTaskFutures);
+    final List<QuerySnapshot> studentTaskSnapshots = await Future.wait(studentTaskFutures);
 
+    // 4. Aggregate the results on the client-side.
     final Map<String, int> completionCounts = {};
     for (final snapshot in studentTaskSnapshots) {
       for (final doc in snapshot.docs) {
         final data = doc.data() as Map<String, dynamic>;
         final String? dailyTaskId = data['dailyTaskId'];
         if (dailyTaskId != null) {
-          completionCounts[dailyTaskId] =
-              (completionCounts[dailyTaskId] ?? 0) + 1;
+          completionCounts[dailyTaskId] = (completionCounts[dailyTaskId] ?? 0) + 1;
         }
       }
     }
 
-    return dailyTasks
-        .map((task) => {
-              'taskData': task.data(),
-              'taskId': task.id,
-              'completionCount': completionCounts[task.id] ?? 0,
-            })
-        .toList();
+    // 5. Map the counts to the daily tasks.
+    return dailyTasks.map((task) => {
+      'taskData': task.data(),
+      'taskId': task.id,
+      'completionCount': completionCounts[task.id] ?? 0,
+    }).toList();
   }
+
 
   Future<void> _addTask() async {
     if (_taskController.text.isEmpty) {
@@ -394,6 +384,20 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16),
                                     ),
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              TaskCompletionDetailsPage(
+                                            taskId: taskId,
+                                            taskDescription: taskData['task'] ?? 'No Task',
+                                            className: _classTeacherClass!,
+                                            section: _classTeacherSection!,
+                                          ),
+                                        ),
+                                      );
+                                    },
                                     onLongPress: () async {
                                       await FirebaseFirestore.instance
                                           .collection('daily_tasks')
