@@ -151,9 +151,7 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
     }
   }
 
-  // This function is now updated to avoid complex collectionGroup queries.
   Future<List<Map<String, dynamic>>> _fetchTasksWithCompletionCounts() async {
-    // 1. Fetch all daily tasks for the selected date and class.
     final dailyTasksSnapshot = await FirebaseFirestore.instance
         .collection('daily_tasks')
         .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(_selectedDate))
@@ -166,7 +164,6 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
       return [];
     }
 
-    // 2. Fetch all students in the class.
     final studentQuery = await FirebaseFirestore.instance
         .collection('students')
         .where('class', isEqualTo: _classTeacherClass)
@@ -182,7 +179,6 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
       }).toList();
     }
 
-    // 3. For each student, fetch their completed tasks for the day.
     final List<Future<QuerySnapshot>> studentTaskFutures = studentIds.map((id) => 
         FirebaseFirestore.instance
             .collection('students')
@@ -195,7 +191,6 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
 
     final List<QuerySnapshot> studentTaskSnapshots = await Future.wait(studentTaskFutures);
 
-    // 4. Aggregate the results on the client-side.
     final Map<String, int> completionCounts = {};
     for (final snapshot in studentTaskSnapshots) {
       for (final doc in snapshot.docs) {
@@ -207,7 +202,6 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
       }
     }
 
-    // 5. Map the counts to the daily tasks.
     return dailyTasks.map((task) => {
       'taskData': task.data(),
       'taskId': task.id,
@@ -370,14 +364,14 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                                 final taskId = taskInfo['taskId'];
                                 final completionCount =
                                     taskInfo['completionCount'];
+                                final subject = taskData['subject'] ?? 'No Subject';
 
                                 return Card(
                                   margin: const EdgeInsets.symmetric(
                                       vertical: 8.0),
                                   child: ListTile(
                                     title: Text(taskData['task'] ?? 'No Task'),
-                                    subtitle: Text(
-                                        taskData['subject'] ?? 'No Subject'),
+                                    subtitle: Text(subject),
                                     trailing: Text(
                                       '$completionCount / $_totalStudents',
                                       style: const TextStyle(
@@ -392,6 +386,7 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                                               TaskCompletionDetailsPage(
                                             taskId: taskId,
                                             taskDescription: taskData['task'] ?? 'No Task',
+                                            subject: subject,
                                             className: _classTeacherClass!,
                                             section: _classTeacherSection!,
                                           ),

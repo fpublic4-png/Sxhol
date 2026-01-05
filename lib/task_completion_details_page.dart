@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:developer' as developer;
 
-// Model to hold the merged student and completion data.
 class StudentCompletionStatus {
   final String studentName;
   final bool isCompleted;
@@ -13,6 +12,7 @@ class StudentCompletionStatus {
 class TaskCompletionDetailsPage extends StatefulWidget {
   final String taskId;
   final String taskDescription;
+  final String subject;
   final String className;
   final String section;
 
@@ -20,6 +20,7 @@ class TaskCompletionDetailsPage extends StatefulWidget {
     super.key,
     required this.taskId,
     required this.taskDescription,
+    required this.subject,
     required this.className,
     required this.section,
   });
@@ -38,10 +39,22 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
     _studentsStatusFuture = _fetchStudentCompletionStatus();
   }
 
-  // This function is updated to avoid collectionGroup queries and prevent index errors.
   Future<List<StudentCompletionStatus>> _fetchStudentCompletionStatus() async {
     try {
-      // 1. Get all students in the class.
+      // 1. Determine if the task's subject is compulsory for the class.
+      final classAndSection = '${widget.className}-${widget.section}';
+      final subjectConfigDoc = await FirebaseFirestore.instance
+          .collection('subject_configurations')
+          .doc(classAndSection)
+          .get();
+
+      List<String> compulsorySubjects = [];
+      if (subjectConfigDoc.exists && subjectConfigDoc.data()!.containsKey('compulsorySubjects')) {
+        compulsorySubjects = List<String>.from(subjectConfigDoc.data()!['compulsorySubjects']);
+      }
+      final bool isSubjectCompulsory = compulsorySubjects.contains(widget.subject);
+
+      // 2. Get all students in the class.
       final studentsSnapshot = await FirebaseFirestore.instance
           .collection('students')
           .where('class', isEqualTo: widget.className)
@@ -49,18 +62,36 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
           .get();
 
       if (studentsSnapshot.docs.isEmpty) {
-        return []; // No students in this class.
+        return [];
       }
 
-      final students = studentsSnapshot.docs;
+      // 3. Filter this list down to only students for whom the task is relevant.
+      final List<DocumentSnapshot> relevantStudents = [];
+      for (final studentDoc in studentsSnapshot.docs) {
+        final studentData = studentDoc.data() as Map<String, dynamic>;
+        if (isSubjectCompulsory) {
+          relevantStudents.add(studentDoc);
+        } else {
+          final List<String> selectedSubjects = 
+              List<String>.from(studentData['selected_subjects'] ?? []);
+          if (selectedSubjects.contains(widget.subject)) {
+            relevantStudents.add(studentDoc);
+          }
+        }
+      }
 
-      // 2. For each student, check their completion status for the specific task.
-      // This runs all the database checks in parallel for better performance.
-      final List<Future<StudentCompletionStatus>> statusFutures = students.map((studentDoc) async {
+      if (relevantStudents.isEmpty) {
+          developer.log('No students found for this subject.', name: 'myapp.task_details');
+          return [];
+      }
+
+      // 4. For each RELEVANT student, check their completion status in parallel.
+      final List<Future<StudentCompletionStatus>> statusFutures = relevantStudents.map((studentDoc) async {
         final studentId = studentDoc.id;
-        final studentName = studentDoc.data()['name'] as String? ?? 'Unknown Student';
+        // Correctly cast the data to a Map before accessing its properties.
+        final studentData = studentDoc.data() as Map<String, dynamic>;
+        final studentName = studentData['name'] as String? ?? 'Unknown Student';
 
-        // Query the individual student's subcollection.
         final studentTaskSnapshot = await FirebaseFirestore.instance
             .collection('students')
             .doc(studentId)
@@ -72,16 +103,15 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
         bool isCompleted = false;
         if (studentTaskSnapshot.docs.isNotEmpty) {
           final taskData = studentTaskSnapshot.docs.first.data();
-          isCompleted = taskData['isCompleted'] as bool? ?? false;
+          // Also cast here to be safe.
+          isCompleted = (taskData as Map<String, dynamic>)['isCompleted'] as bool? ?? false;
         }
 
         return StudentCompletionStatus(studentName: studentName, isCompleted: isCompleted);
       }).toList();
 
-      // 3. Wait for all the parallel checks to complete.
+      // 5. Wait for all checks to complete and sort the list.
       final List<StudentCompletionStatus> statusList = await Future.wait(statusFutures);
-
-      // 4. Sort the final list alphabetically by student name.
       statusList.sort((a, b) => a.studentName.compareTo(b.studentName));
 
       return statusList;
@@ -92,7 +122,6 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
         error: e,
         stackTrace: s,
       );
-      // Propagate the error to be handled by the FutureBuilder.
       throw Exception('Failed to load student statuses: $e');
     }
   }
@@ -108,7 +137,7 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Text(
-              widget.taskDescription,
+              '${widget.subject}: ${widget.taskDescription}',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
@@ -134,7 +163,7 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
                   );
                 }
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(child: Text('No students found in this class.'));
+                  return const Center(child: Text('No students are assigned this subject.'));
                 }
 
                 final students = snapshot.data!;
