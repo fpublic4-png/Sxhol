@@ -2,255 +2,420 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+import 'dart:developer' as developer;
 
 class ManageTodoListPage extends StatefulWidget {
   const ManageTodoListPage({super.key});
 
   @override
-  State<ManageTodoListPage> createState() => _ManageTodoListPageState();
+  _ManageTodoListPageState createState() => _ManageTodoListPageState();
 }
 
 class _ManageTodoListPageState extends State<ManageTodoListPage> {
-  final _formKey = GlobalKey<FormState>();
-  String? _task;
-  String? _selectedSubject;
-  List<String> _subjects = [];
   String? _classTeacherClass;
   String? _classTeacherSection;
+  List<String> _subjects = [];
+  int _totalStudents = 0;
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  DateTime _selectedDate = DateTime.now();
+  final _taskController = TextEditingController();
+  String? _selectedSubject;
+
+  Future<List<Map<String, dynamic>>>? _tasksWithCountsFuture;
 
   @override
   void initState() {
     super.initState();
-    _fetchClassSubjects();
+    _initializePage();
   }
 
-  Future<void> _fetchClassSubjects() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userEmail = prefs.getString('userEmail');
-
-    if (userEmail == null) return;
-
-    final teacherQuery = await FirebaseFirestore.instance
-        .collection('teachers')
-        .where('email', isEqualTo: userEmail)
-        .limit(1)
-        .get();
-
-    if (teacherQuery.docs.isEmpty) return;
-
-    final teacherData = teacherQuery.docs.first.data();
-    final isClassTeacher = teacherData['isClassTeacher'] ?? false;
-    final classTeacherClass = teacherData['classTeacherClass'];
-    final classTeacherSection = teacherData['classTeacherSection'];
-
-    if (isClassTeacher && classTeacherClass != null && classTeacherSection != null) {
-      final classAndSection = '$classTeacherClass-$classTeacherSection';
+  Future<void> _initializePage() async {
+    await _fetchTeacherAndSubjectData();
+    if (_classTeacherClass != null && mounted) {
       setState(() {
-        _classTeacherClass = classTeacherClass;
-        _classTeacherSection = classTeacherSection;
+        _tasksWithCountsFuture = _fetchTasksWithCompletionCounts();
+        _isLoading = false;
       });
-
-      final subjectConfigDoc = await FirebaseFirestore.instance
-          .collection('subject_configurations')
-          .doc(classAndSection)
-          .get();
-
-      if (subjectConfigDoc.exists) {
-        final data = subjectConfigDoc.data()!;
-        final List<String> allSubjects = [];
-
-        if (data['compulsorySubjects'] is List) {
-          allSubjects.addAll(List<String>.from(data['compulsorySubjects']));
-        }
-
-        if (data['selectiveSubjectGroups'] is Map) {
-          final groups = data['selectiveSubjectGroups'] as Map<String, dynamic>;
-          groups.forEach((groupName, subjectList) {
-            if (subjectList is List) {
-              allSubjects.addAll(List<String>.from(subjectList));
-            }
-          });
-        }
-
+    } else {
+      if (mounted) {
         setState(() {
-          _subjects = allSubjects.toSet().toList();
+          _isLoading = false;
         });
       }
     }
   }
 
-  Future<void> _addTask() async {
-    if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save();
+  Future<void> _fetchTeacherAndSubjectData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final teacherId = prefs.getString('teacherId');
 
-      await FirebaseFirestore.instance.collection('daily_tasks').add({
-        'task': _task,
-        'subject': _selectedSubject,
-        'class_name': _classTeacherClass,
-        'section': _classTeacherSection,
-        'date': DateFormat('yyyy-MM-dd').format(DateTime.now()),
-        'completed': false,
-      });
+      if (teacherId == null) {
+        if (mounted)
+          setState(() => _errorMessage = 'Session expired. Please log in again.');
+        return;
+      }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Task added successfully')),
-      );
+      final teacherQuery = await FirebaseFirestore.instance
+          .collection('teachers')
+          .where('teacherId', isEqualTo: teacherId)
+          .limit(1)
+          .get();
 
-      _formKey.currentState!.reset();
+      if (teacherQuery.docs.isEmpty) {
+        if (mounted)
+          setState(() => _errorMessage = 'Could not find your teacher profile.');
+        return;
+      }
+
+      final teacherData = teacherQuery.docs.first.data();
+      developer.log('Fetched teacher data: $teacherData',
+          name: 'myapp.manage_todo_list');
+
+      final isClassTeacher = teacherData['isClassTeacher'] as bool? ?? false;
+      final classTeacherClass = teacherData['classTeacherClass'] as String?;
+      final classTeacherSection = teacherData['classTeacherSection'] as String?;
+
+      if (isClassTeacher &&
+          classTeacherClass != null &&
+          classTeacherSection != null) {
+        if (mounted) {
+          setState(() {
+            _classTeacherClass = classTeacherClass;
+            _classTeacherSection = classTeacherSection;
+          });
+          await _fetchClassDetails();
+        }
+      } else {
+        if (mounted) {
+          setState(() =>
+              _errorMessage = 'Your profile is not set up as a class teacher.');
+        }
+      }
+    } catch (e, s) {
+      developer.log('Error fetching teacher data',
+          name: 'myapp.manage_todo_list', error: e, stackTrace: s);
+      if (mounted) setState(() => _errorMessage = 'An error occurred: $e');
+    }
+  }
+
+  // This function is now corrected to read the correct data structure.
+  Future<void> _fetchClassDetails() async {
+    if (!mounted || _classTeacherClass == null || _classTeacherSection == null) return;
+
+    final studentQuery = await FirebaseFirestore.instance
+        .collection('students')
+        .where('class', isEqualTo: _classTeacherClass)
+        .where('section', isEqualTo: _classTeacherSection)
+        .get();
+
+    final classAndSection = '$_classTeacherClass-$_classTeacherSection';
+    final subjectConfigDoc = await FirebaseFirestore.instance
+        .collection('subject_configurations')
+        .doc(classAndSection)
+        .get();
+
+    List<String> allSubjects = [];
+    String? selectedSubject;
+
+    if (subjectConfigDoc.exists) {
+      final docData = subjectConfigDoc.data()!;
+
+      // 1. Get compulsory subjects
+      final compulsoryData = docData['compulsorySubjects'];
+      if (compulsoryData is List) {
+        allSubjects.addAll(List<String>.from(compulsoryData));
+      }
+
+      // 2. Get selective subjects from the correct map structure
+      final selectiveGroupsData = docData['selectiveSubjectGroups'];
+      if (selectiveGroupsData is Map) {
+        for (var groupSubjects in selectiveGroupsData.values) {
+          if (groupSubjects is List) {
+            allSubjects.addAll(List<String>.from(groupSubjects));
+          }
+        }
+      }
+
+      // Use a Set to remove duplicates and then convert back to a list
+      if (allSubjects.isNotEmpty) {
+        allSubjects = allSubjects.toSet().toList();
+        allSubjects.sort(); // Sorting for consistent order
+        selectedSubject = allSubjects.first;
+      }
+
+      developer.log('Found all subjects (compulsory + selective): $allSubjects',
+          name: 'myapp.manage_todo_list');
+    } else {
+      developer.log('No subject configuration found for $classAndSection',
+          name: 'myapp.manage_todo_list', level: 900);
+    }
+
+    if (mounted) {
       setState(() {
-        _selectedSubject = null;
+        _totalStudents = studentQuery.docs.length;
+        _subjects = allSubjects;
+        _selectedSubject = selectedSubject;
       });
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchTasksWithCompletionCounts() async {
+    // ... (rest of the function is unchanged)
+    final dailyTasksSnapshot = await FirebaseFirestore.instance
+        .collection('daily_tasks')
+        .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(_selectedDate))
+        .where('class_name', isEqualTo: _classTeacherClass)
+        .where('section', isEqualTo: _classTeacherSection)
+        .get();
+    final dailyTasks = dailyTasksSnapshot.docs;
+
+    if (dailyTasks.isEmpty) return [];
+
+    final studentQuery = await FirebaseFirestore.instance
+        .collection('students')
+        .where('class', isEqualTo: _classTeacherClass)
+        .where('section', isEqualTo: _classTeacherSection)
+        .get();
+    final studentIds = studentQuery.docs.map((doc) => doc.id).toList();
+
+    if (studentIds.isEmpty) {
+      return dailyTasks
+          .map((task) => {
+                'taskData': task.data(),
+                'taskId': task.id,
+                'completionCount': 0,
+              })
+          .toList();
+    }
+
+    final List<Future<QuerySnapshot>> studentTaskFutures = studentIds
+        .map((id) => FirebaseFirestore.instance
+            .collection('students')
+            .doc(id)
+            .collection('student_tasks')
+            .where('date',
+                isEqualTo: DateFormat('yyyy-MM-dd').format(_selectedDate))
+            .where('isCompleted', isEqualTo: true)
+            .get())
+        .toList();
+
+    final List<QuerySnapshot> studentTaskSnapshots =
+        await Future.wait(studentTaskFutures);
+
+    final Map<String, int> completionCounts = {};
+    for (final snapshot in studentTaskSnapshots) {
+      for (final doc in snapshot.docs) {
+        final data = doc.data() as Map<String, dynamic>;
+        final String? dailyTaskId = data['dailyTaskId'];
+        if (dailyTaskId != null) {
+          completionCounts[dailyTaskId] =
+              (completionCounts[dailyTaskId] ?? 0) + 1;
+        }
+      }
+    }
+
+    return dailyTasks
+        .map((task) => {
+              'taskData': task.data(),
+              'taskId': task.id,
+              'completionCount': completionCounts[task.id] ?? 0,
+            })
+        .toList();
+  }
+
+  Future<void> _addTask() async {
+    if (_taskController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a task description.')),
+      );
+      return;
+    }
+    if (_subjects.isEmpty || _selectedSubject == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Cannot add task. No subject configured or selected for this class.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    await FirebaseFirestore.instance.collection('daily_tasks').add({
+      'class_name': _classTeacherClass,
+      'section': _classTeacherSection,
+      'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
+      'subject': _selectedSubject,
+      'task': _taskController.text,
+    });
+
+    _taskController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Task added successfully')),
+    );
+    _refreshTasks();
+  }
+
+  Future<void> _refreshTasks() async {
+    if (!mounted) return;
+    setState(() {
+      _tasksWithCountsFuture = _fetchTasksWithCompletionCounts();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        title: const Text('Manage Daily Tasks', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.2), spreadRadius: 2, blurRadius: 5)],
-              ),
-              child: Center(
-                child: Text('Date: ${DateFormat('MMMM dd, yyyy').format(DateTime.now())}',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green)),
-              ),
-            ),
-            const SizedBox(height: 20),
-            _buildAddTaskForm(),
-            const SizedBox(height: 20),
-            const Text("Today's Tasks",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            Expanded(child: _buildTasksList()),
-          ],
-        ),
-      ),
-    );
-  }
+      appBar: AppBar(title: const Text('Manage To-Do List')),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorMessage != null
+              ? Center(
+                  child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Text(_errorMessage!, textAlign: TextAlign.center)))
+              : Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Date: ${DateFormat('yyyy-MM-dd').format(_selectedDate)}',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.calendar_today),
+                          onPressed: () async {
+                            final pickedDate = await showDatePicker(
+                              context: context,
+                              initialDate: _selectedDate,
+                              firstDate: DateTime(2020),
+                              lastDate: DateTime(2100),
+                            );
+                            if (pickedDate != null &&
+                                pickedDate != _selectedDate) {
+                              setState(() => _selectedDate = pickedDate);
+                              _refreshTasks();
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: _taskController,
+                      decoration: const InputDecoration(
+                        labelText: 'New Task',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      value: _selectedSubject,
+                      items: _subjects.map((subject) {
+                        return DropdownMenuItem(
+                            value: subject, child: Text(subject));
+                      }).toList(),
+                      onChanged:
+                          _subjects.isEmpty
+                              ? null
+                              : (value) {
+                                  setState(() {
+                                    _selectedSubject = value;
+                                  });
+                                },
+                      decoration: const InputDecoration(
+                        labelText: 'Subject',
+                        border: OutlineInputBorder(),
+                      ),
+                      disabledHint: Text(
+                        _subjects.isEmpty
+                            ? 'No subjects configured for this class'
+                            : 'Select a subject',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: _addTask,
+                      child: const Text('Add Task'),
+                    ),
+                    const SizedBox(height: 20),
+                    const Divider(),
+                    Text(
+                      'Today\'s Tasks',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _refreshTasks,
+                        child: FutureBuilder<List<Map<String, dynamic>>>(
+                          future: _tasksWithCountsFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                  child: CircularProgressIndicator());
+                            }
+                            if (snapshot.hasError) {
+                              return Center(
+                                  child: Text('Error: ${snapshot.error}'));
+                            }
+                            if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                              return const Center(
+                                  child: Text('No tasks for today.'));
+                            }
 
-  Widget _buildAddTaskForm() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.2), spreadRadius: 2, blurRadius: 5)],
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextFormField(
-              decoration: InputDecoration(
-                labelText: 'New Task',
-                filled: true,
-                fillColor: Colors.grey[200],
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-              ),
-              validator: (value) => value!.isEmpty ? 'Please enter a task' : null,
-              onSaved: (value) => _task = value,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              value: _selectedSubject,
-              hint: const Text('Select Subject'),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Colors.grey[200],
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-              ),
-              items: _subjects.map((subject) {
-                return DropdownMenuItem(value: subject, child: Text(subject));
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  _selectedSubject = value;
-                });
-              },
-              validator: (value) => value == null ? 'Please select a subject' : null,
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _addTask,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            final tasks = snapshot.data!;
+                            return ListView.builder(
+                              itemCount: tasks.length,
+                              itemBuilder: (context, index) {
+                                final taskInfo = tasks[index];
+                                final taskData = taskInfo['taskData']
+                                    as Map<String, dynamic>;
+                                final taskId = taskInfo['taskId'];
+                                final completionCount =
+                                    taskInfo['completionCount'];
+
+                                return Card(
+                                  margin: const EdgeInsets.symmetric(
+                                      vertical: 8.0),
+                                  child: ListTile(
+                                    title: Text(taskData['task'] ?? 'No Task'),
+                                    subtitle: Text(
+                                        taskData['subject'] ?? 'No Subject'),
+                                    trailing: Text(
+                                      '$completionCount / $_totalStudents',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16),
+                                    ),
+                                    onLongPress: () async {
+                                      await FirebaseFirestore.instance
+                                          .collection('daily_tasks')
+                                          .doc(taskId)
+                                          .delete();
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(const SnackBar(
+                                        content: Text('Task deleted'),
+                                        backgroundColor: Colors.red,
+                                      ));
+                                      _refreshTasks();
+                                    },
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ]),
                 ),
-                child: const Text('Add Task', style: TextStyle(fontSize: 16, color: Colors.white)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTasksList() {
-    if (_classTeacherClass == null || _classTeacherSection == null) {
-      return const Center(child: Text('You are not assigned as a class teacher.'));
-    }
-
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('daily_tasks')
-          .where('class_name', isEqualTo: _classTeacherClass)
-          .where('section', isEqualTo: _classTeacherSection)
-          .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(DateTime.now()))
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return const Center(child: Text('Something went wrong'));
-        }
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        final tasks = snapshot.data!.docs;
-
-        if (tasks.isEmpty) {
-          return const Center(child: Text('No tasks added for today yet.'));
-        }
-
-        return ListView.builder(
-          itemCount: tasks.length,
-          itemBuilder: (context, index) {
-            final task = tasks[index];
-            final taskData = task.data() as Map<String, dynamic>;
-
-            return Card(
-              margin: const EdgeInsets.symmetric(vertical: 8.0),
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              child: ListTile(
-                title: Text(taskData['task'] ?? 'No Task', style: const TextStyle(fontWeight: FontWeight.w500)),
-                subtitle: Text(taskData['subject'] ?? 'No Subject'),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                  onPressed: () => task.reference.delete(),
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 }

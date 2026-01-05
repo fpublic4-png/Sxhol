@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class TodoListPopup extends StatefulWidget {
   final VoidCallback onClose;
 
-  const TodoListPopup({Key? key, required this.onClose}) : super(key: key);
+  const TodoListPopup({super.key, required this.onClose});
 
   @override
   State<TodoListPopup> createState() => _TodoListPopupState();
