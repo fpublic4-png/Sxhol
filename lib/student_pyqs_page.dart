@@ -15,6 +15,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
   String? _selectedYear;
   String? _selectedSubject;
   String? _studentClass;
+  String? _studentSection;
 
   bool _isLoading = true;
   bool _searchPerformed = false;
@@ -57,6 +58,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
         if (mounted) {
           setState(() {
             _studentClass = studentData['class'];
+            _studentSection = studentData['section'];
             if (studentData.containsKey('selected_subjects')) {
               _subjects = List<String>.from(studentData['selected_subjects']);
             }
@@ -86,10 +88,10 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
   }
 
   Future<void> _findPapers() async {
-    if (_studentClass == null) {
+    if (_studentClass == null || _studentSection == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not verify student class. Please try again.'),
+          content: Text('Could not verify student class or section. Please try again.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -114,6 +116,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
       Query query = FirebaseFirestore.instance
           .collection('pyqs')
           .where('class', isEqualTo: _studentClass)
+          .where('section', isEqualTo: _studentSection)
           .where('year', isEqualTo: _selectedYear);
 
       if (_selectedSubject != null && _selectedSubject != 'All Subjects') {
@@ -194,7 +197,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.green.withOpacity(0.1),
+            color: Colors.green.withAlpha((255 * 0.1).round()),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -352,8 +355,12 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
             onTap: () async {
               if (link.isNotEmpty) {
                 final uri = Uri.parse(link);
-                if (!await launchUrl(uri)) {
-                  developer.log('Could not launch $link', name: 'myapp.pyqs');
+                try {
+                  if (!await launchUrl(uri)) {
+                    throw 'Could not launch $link';
+                  }
+                } catch (e, s) {
+                  developer.log('Could not launch $link', name: 'myapp.pyqs', error: e, stackTrace: s);
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
