@@ -41,12 +41,12 @@ class _DailyTasksPopupState extends State<DailyTasksPopup> {
     }
   }
 
-  // Fetches both the master list of daily tasks and the student's personal completion status.
+  // This function is updated to only fetch tasks relevant to the student's selected subjects.
   Future<List<StudentDailyTask>> _fetchStudentAndDailyTasks() async {
     try {
       final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
-      // 1. Get the student's class and section.
+      // 1. Get student data, including class, section, and selected subjects.
       final studentDoc = await FirebaseFirestore.instance
           .collection('students')
           .doc(widget.studentId)
@@ -59,14 +59,46 @@ class _DailyTasksPopupState extends State<DailyTasksPopup> {
       final studentClass = studentData['class'];
       final studentSection = studentData['section'];
 
-      // 2. Get the master list of daily tasks for that class.
+      // Get the student's optional selected subjects.
+      List<String> selectedSubjects = [];
+      if (studentData.containsKey('selected_subjects') &&
+          (studentData['selected_subjects'] as List).isNotEmpty) {
+        selectedSubjects = List<String>.from(studentData['selected_subjects']);
+      }
+
+      // Get the compulsory subjects for the student's class.
+      final classAndSection = '$studentClass-$studentSection';
+      final subjectConfigDoc = await FirebaseFirestore.instance
+          .collection('subject_configurations')
+          .doc(classAndSection)
+          .get();
+      List<String> compulsorySubjects = [];
+      if (subjectConfigDoc.exists && subjectConfigDoc.data()!.containsKey('compulsorySubjects')) {
+          compulsorySubjects = List<String>.from(subjectConfigDoc.data()!['compulsorySubjects']);
+      }
+
+      // Combine compulsory and selected subjects into a single list of relevant subjects.
+      final allRelevantSubjects = {...compulsorySubjects, ...selectedSubjects}.toList();
+
+      // If the student has no relevant subjects, there's no need to query for tasks.
+      if (allRelevantSubjects.isEmpty) {
+        developer.log('Student has no selected or compulsory subjects. No tasks to show.', name: 'myapp.daily_tasks');
+        return [];
+      }
+
+      // 2. Get the master list of daily tasks, filtered by the student's relevant subjects.
       final dailyTasksSnapshot = await FirebaseFirestore.instance
           .collection('daily_tasks')
           .where('date', isEqualTo: today)
           .where('class_name', isEqualTo: studentClass)
           .where('section', isEqualTo: studentSection)
+          .where('subject', whereIn: allRelevantSubjects) // The key filtering step!
           .get();
       final dailyTasksDocs = dailyTasksSnapshot.docs;
+
+      if (dailyTasksDocs.isEmpty) {
+        return [];
+      }
 
       // 3. Get the student's existing task records for today.
       final studentTasksRef = FirebaseFirestore.instance
@@ -86,20 +118,17 @@ class _DailyTasksPopupState extends State<DailyTasksPopup> {
       for (final taskDoc in dailyTasksDocs) {
         if (!studentTasksMap.containsKey(taskDoc.id)) {
           batch ??= FirebaseFirestore.instance.batch();
-          final newStudentTaskRef =
-              studentTasksRef.doc(); // Create a new doc with a unique ID
+          final newStudentTaskRef = studentTasksRef.doc();
           batch.set(newStudentTaskRef, {
-            'dailyTaskId': taskDoc.id, // Link to the master task
+            'dailyTaskId': taskDoc.id,
             'date': today,
             'isCompleted': false,
             'lastUpdated': FieldValue.serverTimestamp(),
           });
-          // Add it to our map for the UI
           studentTasksMap[taskDoc.id] = false;
         }
       }
 
-      // Commit the batch if we added any new tasks.
       if (batch != null) {
         await batch.commit();
       }
@@ -120,11 +149,11 @@ class _DailyTasksPopupState extends State<DailyTasksPopup> {
       setState(() {
         _errorMessage = 'An error occurred while fetching tasks: $e';
       });
-      return []; // Return an empty list on error
+      return [];
     }
   }
 
-  // This function now updates the specific document in the student's subcollection.
+
   Future<void> _updateStudentTask(
       StudentDailyTask task, bool isCompleted, BuildContext context) async {
     if (widget.studentId == null) return;
@@ -135,40 +164,30 @@ class _DailyTasksPopupState extends State<DailyTasksPopup> {
         .collection('student_tasks');
 
     try {
-      // Find the specific student_task document that links to the daily_task.
       final querySnapshot = await studentTasksRef
           .where('dailyTaskId', isEqualTo: task.dailyTaskId)
           .limit(1)
           .get();
 
       if (querySnapshot.docs.isNotEmpty) {
-        // If the document exists, update it.
         final docId = querySnapshot.docs.first.id;
         await studentTasksRef.doc(docId).update({
           'isCompleted': isCompleted,
           'lastUpdated': FieldValue.serverTimestamp(),
         });
-        developer.log(
-            'Updated task ${task.dailyTaskId} to isCompleted: $isCompleted',
-            name: 'myapp.daily_tasks');
       } else {
-        // This case should ideally not happen due to the initialization logic,
-        // but as a fallback, we create the document.
         await studentTasksRef.add({
           'dailyTaskId': task.dailyTaskId,
           'date': DateFormat('yyyy-MM-dd').format(DateTime.now()),
           'isCompleted': isCompleted,
           'lastUpdated': FieldValue.serverTimestamp(),
         });
-        developer.log('Created new task record for ${task.dailyTaskId}',
-            name: 'myapp.daily_tasks');
       }
 
-      // Update the local state to reflect the change immediately
       setState(() {
         task.isCompleted = isCompleted;
       });
-    } catch (error, stackTrace) { // Changed 'e' to 'error' and 's' to 'stackTrace'
+    } catch (error, stackTrace) {
       developer.log('Error updating task',
           error: error, stackTrace: stackTrace, name: 'myapp.daily_tasks');
       ScaffoldMessenger.of(context).showSnackBar(
@@ -177,7 +196,6 @@ class _DailyTasksPopupState extends State<DailyTasksPopup> {
           backgroundColor: Colors.red,
         ),
       );
-      // Revert the state if the update fails
       setState(() {
         task.isCompleted = !isCompleted;
       });
@@ -193,8 +211,8 @@ class _DailyTasksPopupState extends State<DailyTasksPopup> {
       elevation: 0,
       backgroundColor: Colors.transparent,
       child: Container(
-        width: MediaQuery.of(context).size.width * 0.9, // Responsive width
-        height: MediaQuery.of(context).size.height * 0.6, // Responsive height
+        width: MediaQuery.of(context).size.width * 0.9,
+        height: MediaQuery.of(context).size.height * 0.6,
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
