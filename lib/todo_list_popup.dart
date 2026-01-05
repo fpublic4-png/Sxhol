@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
 
 class TodoListPopup extends StatefulWidget {
   final VoidCallback onClose;
@@ -10,11 +13,12 @@ class TodoListPopup extends StatefulWidget {
 }
 
 class _TodoListPopupState extends State<TodoListPopup> with SingleTickerProviderStateMixin {
-  bool _isChecked1 = false;
-  bool _isChecked2 = false;
-  bool _isChecked3 = false;
   late AnimationController _controller;
   late Animation<Offset> _offsetAnimation;
+  String? _studentClass;
+  String? _studentSection;
+  String? _studentId;
+  bool _isLoading = true;
 
   @override
   void initState() {
@@ -30,6 +34,36 @@ class _TodoListPopupState extends State<TodoListPopup> with SingleTickerProvider
       parent: _controller,
       curve: Curves.easeOut,
     ));
+    _loadStudentData();
+  }
+
+  Future<void> _loadStudentData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null) {
+      if(mounted) setState(() => _isLoading = false);
+      return;
+    }
+
+    final studentQuery = await FirebaseFirestore.instance
+        .collection('students')
+        .where('studentId', isEqualTo: userId)
+        .limit(1)
+        .get();
+
+    if (studentQuery.docs.isNotEmpty) {
+      final studentDoc = studentQuery.docs.first;
+      if(mounted) {
+        setState(() {
+          _studentId = studentDoc.id;
+          _studentClass = studentDoc.data()['class'];
+          _studentSection = studentDoc.data()['section'];
+          _isLoading = false;
+        });
+      }
+    } else {
+      if(mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -48,16 +82,19 @@ class _TodoListPopupState extends State<TodoListPopup> with SingleTickerProvider
   Widget build(BuildContext context) {
     return SlideTransition(
       position: _offsetAnimation,
-      child: Material(
-        elevation: 4.0,
+      child: Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.all(16.0),
+          width: MediaQuery.of(context).size.width * 0.9,
+          height: MediaQuery.of(context).size.height * 0.6,
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(16),
-              bottomRight: Radius.circular(16),
-            ),
+            borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.1),
@@ -86,36 +123,78 @@ class _TodoListPopupState extends State<TodoListPopup> with SingleTickerProvider
                 ],
               ),
               const SizedBox(height: 10),
-              CheckboxListTile(
-                title: const Text('Complete Math Homework'),
-                value: _isChecked1,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _isChecked1 = value!;
-                  });
-                },
-                secondary: const Icon(Icons.assignment),
-              ),
-              CheckboxListTile(
-                title: const Text('Read Chapter 3 of Physics'),
-                value: _isChecked2,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _isChecked2 = value!;
-                  });
-                },
-                secondary: const Icon(Icons.book),
-              ),
-              CheckboxListTile(
-                title: const Text('Prepare for Chemistry Test'),
-                value: _isChecked3,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _isChecked3 = value!;
-                  });
-                },
-                secondary: const Icon(Icons.science),
-              ),
+              _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _studentClass == null || _studentSection == null
+                      ? const Center(child: Text('Could not load tasks.'))
+                      : Expanded(
+                          child: StreamBuilder<QuerySnapshot>(
+                            stream: FirebaseFirestore.instance
+                                .collection('daily_tasks')
+                                .where('class_name', isEqualTo: _studentClass)
+                                .where('section', isEqualTo: _studentSection)
+                                .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(DateTime.now()))
+                                .snapshots(),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState == ConnectionState.waiting) {
+                                return const Center(child: CircularProgressIndicator());
+                              }
+                              if (snapshot.hasError) {
+                                return const Center(child: Text('Error loading tasks.'));
+                              }
+                              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                                return const Center(child: Text('No tasks for today.'));
+                              }
+
+                              final tasks = snapshot.data!.docs;
+                              return ListView.builder(
+                                itemCount: tasks.length,
+                                itemBuilder: (context, index) {
+                                  final task = tasks[index];
+                                  final taskId = task.id;
+                                  final taskData = task.data() as Map<String, dynamic>;
+
+                                  return StreamBuilder<DocumentSnapshot>(
+                                    stream: FirebaseFirestore.instance
+                                        .collection('students')
+                                        .doc(_studentId)
+                                        .collection('student_tasks')
+                                        .doc(taskId)
+                                        .snapshots(),
+                                    builder: (context, studentTaskSnapshot) {
+                                      bool isCompleted = false;
+                                      if (studentTaskSnapshot.hasData && studentTaskSnapshot.data!.exists) {
+                                        final studentTaskData = studentTaskSnapshot.data!.data() as Map<String, dynamic>?;
+                                        isCompleted = studentTaskData?['isCompleted'] ?? false;
+                                      }
+
+                                      return CheckboxListTile(
+                                        title: Text(taskData['task'] ?? 'No Task'),
+                                        subtitle: Text(taskData['subject'] ?? 'No Subject'),
+                                        value: isCompleted,
+                                        onChanged: (bool? value) {
+                                          if (value != null && _studentId != null) {
+                                            FirebaseFirestore.instance
+                                                .collection('students')
+                                                .doc(_studentId)
+                                                .collection('student_tasks')
+                                                .doc(taskId)
+                                                .set({
+                                              'isCompleted': value,
+                                              'date': DateFormat('yyyy-MM-dd').format(DateTime.now()),
+                                              'dailyTaskId': taskId,
+                                            });
+                                          }
+                                        },
+                                        secondary: const Icon(Icons.assignment),
+                                      );
+                                    },
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
               const SizedBox(height: 10),
               ElevatedButton(
                 onPressed: _close,

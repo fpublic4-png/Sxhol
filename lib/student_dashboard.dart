@@ -3,14 +3,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:developer' as developer;
 import 'student_profile_page.dart';
-import 'notifications_popup.dart';
+import 'student_notifications_popup.dart';
 import 'tests_page.dart';
 import 'student_pyqs_page.dart';
 import 'study_material_page.dart';
 import 'attendance_report_card.dart';
 import 'lectures_report_card.dart';
 import 'package:intl/intl.dart';
-import 'daily_tasks_popup.dart';
+import 'todo_list_popup.dart';
 
 class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
@@ -26,23 +26,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
   String? _studentClass;
   String? _studentSection;
   bool _hasUnreadNotifications = false;
-  bool _hasUnreadTasks = false;
   bool _hasUnreadTests = false;
 
   @override
   void initState() {
     super.initState();
-    _fetchStudentDataAndTasks();
+    _fetchStudentData();
     _checkUnreadNotifications();
     _checkUnreadTests();
-  }
-
-  Future<void> _fetchStudentDataAndTasks() async {
-    await _fetchStudentData();
-    if (_studentDocumentId != null && _studentClass != null && _studentSection != null) {
-      _showDailyTasksPopupIfNeeded();
-      _checkUnreadTasks();
-    }
   }
 
   Future<void> _fetchStudentData() async {
@@ -80,72 +71,11 @@ class _StudentDashboardState extends State<StudentDashboard> {
     }
   }
 
-  Future<void> _showDailyTasksPopupIfNeeded() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lastShownDate = prefs.getString('lastTasksPopupDate');
-    final currentDate = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-    if (lastShownDate != currentDate) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _showDailyTasksPopup();
-        prefs.setString('lastTasksPopupDate', currentDate);
-      });
-    }
-  }
-
-  void _showDailyTasksPopup() {
+  void _showTodoListPopup() {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return DailyTasksPopup(
-          studentId: _studentDocumentId,
-        );
-      },
-    ).then((_) => _checkUnreadTasks());
-  }
-
-  Future<void> _checkUnreadTasks() async {
-    if (_studentDocumentId == null) return;
-
-    final String today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-    try {
-      final dailyTasksSnapshot = await FirebaseFirestore.instance
-          .collection('daily_tasks')
-          .where('class_name', isEqualTo: _studentClass)
-          .where('section', isEqualTo: _studentSection)
-          .where('date', isEqualTo: today)
-          .get();
-
-      final totalTasks = dailyTasksSnapshot.docs.length;
-      if (totalTasks == 0) {
-        if (mounted) setState(() => _hasUnreadTasks = false);
-        return;
-      }
-
-      final studentTasksSnapshot = await FirebaseFirestore.instance
-          .collection('students')
-          .doc(_studentDocumentId) // Corrected the typo here
-          .collection('student_tasks')
-          .where('date', isEqualTo: today)
-          .where('isCompleted', isEqualTo: true)
-          .get();
-
-      final completedTasks = studentTasksSnapshot.docs.length;
-
-      if (mounted) {
-        setState(() {
-          _hasUnreadTasks = completedTasks < totalTasks;
-        });
-      }
-    } catch (e, s) {
-      developer.log(
-        'Error checking unread tasks',
-        name: 'myapp.student_dashboard',
-        error: e,
-        stackTrace: s,
-      );
-    }
+      builder: (context) => TodoListPopup(onClose: () => Navigator.of(context).pop()),
+    );
   }
 
   Future<void> _checkUnreadNotifications() async {
@@ -154,15 +84,28 @@ class _StudentDashboardState extends State<StudentDashboard> {
       final userId = prefs.getString('userId');
       if (userId == null) return;
 
+      // Wait for student data to be loaded
+      while (_studentClass == null || _studentSection == null) {
+        await Future.delayed(const Duration(milliseconds: 100));
+        if (!mounted) return; // Exit if widget is disposed
+      }
+
       final notificationsSnapshot = await FirebaseFirestore.instance
           .collection('notifications')
           .where('isRead', isEqualTo: false)
-          .limit(1)
+          .where('class', isEqualTo: _studentClass)
+          .where('section', isEqualTo: _studentSection)
+          .get();
+
+      final globalNotificationsSnapshot = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('isRead', isEqualTo: false)
+          .where('class', isEqualTo: 'All')
           .get();
 
       if (mounted) {
         setState(() {
-          _hasUnreadNotifications = notificationsSnapshot.docs.isNotEmpty;
+          _hasUnreadNotifications = notificationsSnapshot.docs.isNotEmpty || globalNotificationsSnapshot.docs.isNotEmpty;
         });
       }
     } catch (e) {
@@ -190,7 +133,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
       builder: (BuildContext context) {
         return AlertDialog(
           contentPadding: EdgeInsets.zero,
-          content: const NotificationsPopup(),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          content: const StudentNotificationsPopup(),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -262,27 +207,11 @@ class _StudentDashboardState extends State<StudentDashboard> {
         title: const Text('SaiLearn', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           InkWell(
-            onTap: _showDailyTasksPopup,
+            onTap: _showTodoListPopup,
             customBorder: const CircleBorder(),
-            child: Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  const Icon(Icons.playlist_add_check),
-                  if (_hasUnreadTasks)
-                    Positioned(
-                      top: -4,
-                      right: -4,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                        constraints: const BoxConstraints(minWidth: 8, minHeight: 8),
-                      ),
-                    ),
-                ],
-              ),
+            child: const Padding(
+              padding: EdgeInsets.all(12.0),
+              child: Icon(Icons.playlist_add_check),
             ),
           ),
           InkWell(
