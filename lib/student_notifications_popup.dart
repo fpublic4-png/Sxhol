@@ -107,89 +107,101 @@ class NotificationsList extends StatelessWidget {
   final String? studentSection;
   const NotificationsList({super.key, required this.studentClass, required this.studentSection});
 
+  String _normalizeClass(String? className) {
+    if (className == null) return '';
+    return className.replaceAll(RegExp(r'[^0-9]'), '');
+  }
+
   @override
   Widget build(BuildContext context) {
     if (studentClass == null || studentSection == null) {
       return const Center(child: Text("Could not load student data."));
     }
+
+    final normalizedStudentClass = _normalizeClass(studentClass);
+
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('notifications')
-          .where('class', isEqualTo: studentClass)
-          .where('section', isEqualTo: studentSection)
-          .snapshots(),
-      builder: (context, classNotificationsSnapshot) {
-        if (classNotificationsSnapshot.hasError) {
+      stream: FirebaseFirestore.instance.collection('notifications').snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
           return const Center(child: Text('Something went wrong'));
         }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-        return StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('notifications')
-              .where('class', isEqualTo: 'All')
-              .snapshots(),
-          builder: (context, globalNotificationsSnapshot) {
-            if (globalNotificationsSnapshot.hasError) {
-              return const Center(child: Text('Something went wrong'));
+        final allNotifications = snapshot.data!.docs.where((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final docClass = data['class'];
+          final docSection = data['section'];
+
+          // Case 1: Global notification
+          if (docClass == null) {
+            return true;
+          }
+
+          final normalizedDocClass = _normalizeClass(docClass);
+
+          // Case 2: Class-based notification (must match normalized class)
+          if (normalizedDocClass.isNotEmpty && normalizedDocClass == normalizedStudentClass) {
+            // Class-wide (no specific section)
+            if (docSection == null) {
+              return true;
             }
-
-            if (classNotificationsSnapshot.connectionState == ConnectionState.waiting ||
-                globalNotificationsSnapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+            // Section-specific
+            if (docSection == studentSection) {
+              return true;
             }
+          }
 
-            final classNotifications = classNotificationsSnapshot.data?.docs ?? [];
-            final globalNotifications = globalNotificationsSnapshot.data?.docs ?? [];
+          return false;
+        }).toList();
 
-            final allNotifications = [...classNotifications, ...globalNotifications];
+        allNotifications.sort((a, b) {
+          final aData = a.data() as Map<String, dynamic>;
+          final bData = b.data() as Map<String, dynamic>;
+          final aTimestamp = aData['timestamp'] as Timestamp?;
+          final bTimestamp = bData['timestamp'] as Timestamp?;
+          if (aTimestamp == null && bTimestamp == null) return 0;
+          if (aTimestamp == null) return 1;
+          if (bTimestamp == null) return -1;
+          return bTimestamp.compareTo(aTimestamp);
+        });
 
-            allNotifications.sort((a, b) {
-              final aData = a.data() as Map<String, dynamic>;
-              final bData = b.data() as Map<String, dynamic>;
-              final aTimestamp = aData['timestamp'] as Timestamp?;
-              final bTimestamp = bData['timestamp'] as Timestamp?;
-              if (aTimestamp == null && bTimestamp == null) return 0;
-              if (aTimestamp == null) return 1;
-              if (bTimestamp == null) return -1;
-              return bTimestamp.compareTo(aTimestamp);
-            });
+        return ListView.builder(
+          padding: const EdgeInsets.all(16.0),
+          itemCount: allNotifications.length,
+          itemBuilder: (context, index) {
+            final notification = allNotifications[index];
+            final data = notification.data() as Map<String, dynamic>;
+            final bool isRead = data['isRead'] ?? false;
 
-            return ListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: allNotifications.length,
-              itemBuilder: (context, index) {
-                final notification = allNotifications[index];
-                final data = notification.data() as Map<String, dynamic>;
-                final bool isRead = data['isRead'] ?? false;
-
-                return Opacity(
-                  opacity: isRead ? 0.6 : 1.0,
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(vertical: 8.0),
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: ListTile(
-                      leading: const Icon(Icons.notifications, color: Colors.green),
-                      title: Text(data['title'] ?? 'No Title',
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(data['body'] ?? 'No Body'),
-                      trailing: Text(
-                        data.containsKey('timestamp') && data['timestamp'] != null
-                            ? DateFormat('MMM d').format((data['timestamp'] as Timestamp).toDate())
-                            : '',
-                        style: const TextStyle(color: Colors.grey, fontSize: 12),
-                      ),
-                      onTap: () {
-                        if (!isRead) {
-                          notification.reference.update({'isRead': true});
-                        }
-                      },
-                    ),
+            return Opacity(
+              opacity: isRead ? 0.6 : 1.0,
+              child: Card(
+                margin: const EdgeInsets.symmetric(vertical: 8.0),
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: ListTile(
+                  leading: const Icon(Icons.notifications, color: Colors.green),
+                  title: Text(data['title'] ?? 'No Title',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(data['body'] ?? 'No Body'),
+                  trailing: Text(
+                    data.containsKey('timestamp') && data['timestamp'] != null
+                        ? DateFormat('MMM d').format((data['timestamp'] as Timestamp).toDate())
+                        : '',
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
                   ),
-                );
-              },
+                  onTap: () {
+                    if (!isRead) {
+                      notification.reference.update({'isRead': true});
+                    }
+                  },
+                ),
+              ),
             );
           },
         );
