@@ -58,7 +58,7 @@ class StaffSelectionPage extends StatelessWidget {
                   label: 'Teacher Login',
                   color: const Color(0xFF66BB6A), // Lighter Green
                   onTap: () {
-                    Navigator.push(
+                    Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
                         builder: (context) => const TeacherLoginPage(),
@@ -73,7 +73,7 @@ class StaffSelectionPage extends StatelessWidget {
                   label: 'Admin Login',
                   color: const Color(0xFF388E3C), // Darker Green
                   onTap: () {
-                    Navigator.push(
+                    Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
                         builder: (context) => const AdminLoginPage(),
