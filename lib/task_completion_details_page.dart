@@ -68,7 +68,7 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
       // 3. Filter this list down to only students for whom the task is relevant.
       final List<DocumentSnapshot> relevantStudents = [];
       for (final studentDoc in studentsSnapshot.docs) {
-        final studentData = studentDoc.data() as Map<String, dynamic>;
+        final studentData = studentDoc.data();
         if (isSubjectCompulsory) {
           relevantStudents.add(studentDoc);
         } else {
@@ -104,7 +104,7 @@ class _TaskCompletionDetailsPageState extends State<TaskCompletionDetailsPage> {
         if (studentTaskSnapshot.docs.isNotEmpty) {
           final taskData = studentTaskSnapshot.docs.first.data();
           // Also cast here to be safe.
-          isCompleted = (taskData as Map<String, dynamic>)['isCompleted'] as bool? ?? false;
+          isCompleted = (taskData)['isCompleted'] as bool? ?? false;
         }
 
         return StudentCompletionStatus(studentName: studentName, isCompleted: isCompleted);

@@ -37,7 +37,7 @@ class _TeacherProfilePageState extends State<TeacherProfilePage> {
       if (teacherQuery.docs.isNotEmpty) {
         final teacherDoc = teacherQuery.docs.first;
         setState(() {
-          _profilePictureUrl = (teacherDoc.data() as Map<String, dynamic>)['profilePicture'];
+          _profilePictureUrl = (teacherDoc.data())['profilePicture'];
         });
         return teacherDoc;
       } else {

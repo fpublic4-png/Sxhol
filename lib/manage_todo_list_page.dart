@@ -54,8 +54,9 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
       final teacherId = prefs.getString('teacherId');
 
       if (teacherId == null) {
-        if (mounted)
+        if (mounted) {
           setState(() => _errorMessage = 'Session expired. Please log in again.');
+        }
         return;
       }
 
@@ -66,8 +67,9 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
           .get();
 
       if (teacherQuery.docs.isEmpty) {
-        if (mounted)
+        if (mounted) {
           setState(() => _errorMessage = 'Could not find your teacher profile.');
+        }
         return;
       }
 
@@ -300,7 +302,7 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
-                      value: _selectedSubject,
+                      initialValue: _selectedSubject,
                       items: _subjects.map((subject) {
                         return DropdownMenuItem(
                             value: subject, child: Text(subject));

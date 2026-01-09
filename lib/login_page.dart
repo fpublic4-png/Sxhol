@@ -70,7 +70,7 @@ class LoginPage extends StatelessWidget {
                       label: 'Student',
                       color: const Color(0xFF66BB6A), // Lighter Green
                       onTap: () {
-                        Navigator.pushReplacement(
+                        Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => const StudentLoginPage(),
@@ -85,7 +85,7 @@ class LoginPage extends StatelessWidget {
                       label: 'Staff',
                       color: const Color(0xFF388E3C), // Darker Green
                       onTap: () {
-                        Navigator.pushReplacement(
+                        Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => const StaffSelectionPage(),

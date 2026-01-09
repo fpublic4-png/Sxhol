@@ -9,7 +9,6 @@ import 'student_pyqs_page.dart';
 import 'study_material_page.dart';
 import 'attendance_report_card.dart';
 import 'lectures_report_card.dart';
-import 'package:intl/intl.dart';
 import 'todo_list_popup.dart';
 
 class StudentDashboard extends StatefulWidget {

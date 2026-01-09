@@ -70,7 +70,7 @@ class _ClassPerformancePageState extends State<ClassPerformancePage> {
 
       final List<Future<StudentPerformanceData>> performanceFutures = studentsSnapshot.docs.map((studentDoc) async {
         // Correctly cast the data to a Map before accessing its properties.
-        final studentData = studentDoc.data() as Map<String, dynamic>;
+        final studentData = studentDoc.data();
         final studentId = studentDoc.id;
         final studentName = studentData['name'] as String? ?? 'Unknown Student';
 

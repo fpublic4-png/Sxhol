@@ -443,7 +443,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: dropdownValue,
+          initialValue: dropdownValue,
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFFF7F8F9),
@@ -556,7 +556,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
             return aOrder.compareTo(bOrder);
           });
 
-          void _onReorder(int oldIndex, int newIndex) {
+          void onReorder(int oldIndex, int newIndex) {
             final batch = FirebaseFirestore.instance.batch();
             final doc = chapters.removeAt(oldIndex);
             chapters.insert(newIndex, doc);
@@ -614,7 +614,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
                 ),
               );
             },
-            onReorder: _onReorder,
+            onReorder: onReorder,
           );
         },
       ),
