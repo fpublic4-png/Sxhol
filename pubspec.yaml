@@ -49,6 +49,7 @@ dependencies:
   webview_flutter: ^4.7.0
   webview_flutter_web: ^0.2.3+4
   cross_file: ^0.3.5+1
+  reorderable_grid_view: ^2.2.8
 
 dev_dependencies:
   flutter_test:

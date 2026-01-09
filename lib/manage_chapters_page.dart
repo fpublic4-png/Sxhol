@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ManageChaptersPage extends StatefulWidget {
@@ -99,12 +100,21 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         final section =
             classParts != null && classParts.length > 1 ? classParts[1] : null;
 
+        final query = FirebaseFirestore.instance
+            .collection('chapters')
+            .where('class', isEqualTo: className)
+            .where('subject', isEqualTo: _selectedSubject?.toLowerCase().trim());
+        final snapshot = await query.get();
+        final order = snapshot.docs.length;
+
         await FirebaseFirestore.instance.collection('chapters').add({
           'name': _chapterNameController.text.trim(),
           'class': className,
           'section': section,
           'subject': _selectedSubject?.toLowerCase().trim(),
-          'teacherId': _teacherId, // Keep creator's ID for reference
+          'teacherId': _teacherId,
+          'createdAt': FieldValue.serverTimestamp(),
+          'order': order,
         });
 
         if (mounted) {
@@ -117,13 +127,11 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         }
 
         _chapterNameController.clear();
-        
-        // Reset the form, but keep the dropdowns selected to allow adding multiple chapters easily
+
         _formKey.currentState?.reset();
         setState(() {
-           _chapterNameController.clear();
+          _chapterNameController.clear();
         });
-
 
         FocusScope.of(context).unfocus();
       } catch (e) {
@@ -141,10 +149,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
 
   Future<void> _deleteChapter(String docId) async {
     try {
-      await FirebaseFirestore.instance
-          .collection('chapters')
-          .doc(docId)
-          .delete();
+      await FirebaseFirestore.instance.collection('chapters').doc(docId).delete();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -335,8 +340,6 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
               hint: 'Select Class',
               onChanged: (val) => setState(() {
                 _selectedClass = val;
-                // Optionally reset subject when class changes
-                // _selectedSubject = null;
               }),
               validator: (val) => val == null ? 'Please select a class' : null,
             ),
@@ -465,9 +468,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
     );
   }
 
-  // --- CORRECTED CHAPTER LIST ---
   Widget _buildChapterList() {
-    // If class or subject aren't selected, show a prompt.
     if (_selectedClass == null || _selectedSubject == null) {
       return Container(
         decoration: BoxDecoration(
@@ -487,7 +488,6 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
       );
     }
 
-    // Build the query based on selected class and subject
     final classParts = _selectedClass!.split('-');
     final className = classParts[0];
     final section = classParts.length > 1 ? classParts[1] : null;
@@ -514,7 +514,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
         ],
       ),
       child: StreamBuilder<QuerySnapshot>(
-        stream: query.snapshots(), // Use the dynamic query
+        stream: query.snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
@@ -547,13 +547,34 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
             );
           }
 
-          final chapters = snapshot.data!.docs;
+          var chapters = snapshot.data!.docs.toList();
+          chapters.sort((a, b) {
+            final aData = a.data() as Map<String, dynamic>?;
+            final bData = b.data() as Map<String, dynamic>?;
+            final aOrder = aData?['order'] as int? ?? 0;
+            final bOrder = bData?['order'] as int? ?? 0;
+            return aOrder.compareTo(bOrder);
+          });
 
-          return ListView.separated(
+          void _onReorder(int oldIndex, int newIndex) {
+            final batch = FirebaseFirestore.instance.batch();
+            final doc = chapters.removeAt(oldIndex);
+            chapters.insert(newIndex, doc);
+
+            for (int i = 0; i < chapters.length; i++) {
+              batch.update(chapters[i].reference, {'order': i});
+            }
+            batch.commit();
+          }
+
+          return ReorderableGridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: chapters.length,
-            separatorBuilder: (context, index) => const Divider(height: 1),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 1,
+              childAspectRatio: 4,
+            ),
             itemBuilder: (context, index) {
               final doc = chapters[index];
               final chapter = doc.data() as Map<String, dynamic>?;
@@ -562,34 +583,38 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
               final section = chapter?['section'] as String? ?? 'N/A';
               final subject = chapter?['subject'] as String? ?? 'N/A';
 
-              return ListTile(
-                title: Text(name),
-                subtitle: Text('$className-$section - $subject'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.edit,
-                        color: Colors.blueGrey,
-                        size: 20,
+              return Card(
+                key: ValueKey(doc.id),
+                child: ListTile(
+                  title: Text(name),
+                  subtitle: Text('$className-$section - $subject'),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.edit,
+                          color: Colors.blueGrey,
+                          size: 20,
+                        ),
+                        tooltip: 'Edit',
+                        onPressed: () => _showEditChapterDialog(doc),
                       ),
-                      tooltip: 'Edit',
-                      onPressed: () => _showEditChapterDialog(doc),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.delete,
-                        color: Colors.redAccent,
-                        size: 20,
+                      IconButton(
+                        icon: const Icon(
+                          Icons.delete,
+                          color: Colors.redAccent,
+                          size: 20,
+                        ),
+                        tooltip: 'Delete',
+                        onPressed: () => _deleteChapter(doc.id),
                       ),
-                      tooltip: 'Delete',
-                      onPressed: () => _deleteChapter(doc.id),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
+            onReorder: _onReorder,
           );
         },
       ),
