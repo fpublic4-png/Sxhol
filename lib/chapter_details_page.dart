@@ -286,25 +286,30 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
         ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildTabItem(
-            index: 0,
-            icon: Icons.videocam_outlined,
-            label: 'Lectures',
-            count: _lectures.length,
+          Expanded(
+            child: _buildTabItem(
+              index: 0,
+              icon: Icons.videocam_outlined,
+              label: 'Lectures',
+              count: _lectures.length,
+            ),
           ),
-          _buildTabItem(
-            index: 1,
-            icon: Icons.notes_outlined,
-            label: 'Notes',
-            count: _notes.length,
+          Expanded(
+            child: _buildTabItem(
+              index: 1,
+              icon: Icons.notes_outlined,
+              label: 'Notes',
+              count: _notes.length,
+            ),
           ),
-          _buildTabItem(
-            index: 2,
-            icon: Icons.question_answer_outlined,
-            label: 'Practice',
-            count: _allPracticeQuestions.length,
+          Expanded(
+            child: _buildTabItem(
+              index: 2,
+              icon: Icons.question_answer_outlined,
+              label: 'Practice',
+              count: _allPracticeQuestions.length,
+            ),
           ),
         ],
       ),
@@ -318,44 +323,73 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
     required int count,
   }) {
     bool isSelected = _selectedTabIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedTabIndex = index;
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedTabIndex = index;
+        });
+      },
+      child: LayoutBuilder(builder: (context, constraints) {
+        bool isCompact = constraints.maxWidth < 130; // Threshold for compact view
+
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
           decoration: BoxDecoration(
             color: isSelected
                 ? Theme.of(context).primaryColor.withAlpha(26)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                color: isSelected
-                    ? Theme.of(context).primaryColor
-                    : Colors.grey[600],
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '$label ($count)',
-                style: TextStyle(
-                  color: isSelected
-                      ? Theme.of(context).primaryColor
-                      : Colors.grey[600],
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          child: isCompact
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      color: isSelected
+                          ? Theme.of(context).primaryColor
+                          : Colors.grey[600],
+                      size: 20,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: isSelected
+                            ? Theme.of(context).primaryColor
+                            : Colors.grey[600],
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontSize: 12,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      color: isSelected
+                          ? Theme.of(context).primaryColor
+                          : Colors.grey[600],
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$label ($count)',
+                      style: TextStyle(
+                        color: isSelected
+                            ? Theme.of(context).primaryColor
+                            : Colors.grey[600],
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
+        );
+      }),
     );
   }
 
