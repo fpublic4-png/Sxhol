@@ -982,93 +982,108 @@ class _UploadMaterialsScreenState extends State<UploadMaterialsScreen> {
     );
   }
 
-  Widget _buildPracticeQuestionForm(int index, PracticeQuestion question) {
-    return Card(
-      elevation: 1,
-      margin: const EdgeInsets.symmetric(vertical: 8.0),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Question ${index + 1}',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            _buildTextFormField(
-              label: 'Question',
-              controller: TextEditingController(text: question.question),
-              onChanged: (val) => question.question = val,
-              hint: 'Type the question text here...',
-            ),
-            _buildDropdown(
-              label: 'Question Type',
-              value: question.type,
-              items: ['Objective', 'Subjective'],
-              onChanged: (val) => setState(() => question.type = val!),
-              hint: 'Select Type',
-            ),
-
-            if (question.type == 'Objective') ...[
-              const SizedBox(height: 10),
-              const Text(
-                'Options & Correct Answer',
-                style: TextStyle(fontWeight: FontWeight.bold),
+ Widget _buildPracticeQuestionForm(int index, PracticeQuestion question) {
+  return Card(
+    elevation: 1,
+    margin: const EdgeInsets.symmetric(vertical: 8.0),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    child: Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Question ${index + 1}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              ...List.generate(4, (i) {
-                return RadioListTile<int>(
-                  // Changed to <int>
-                  value: i, // The value is now the index
-                  groupValue:
-                      question.correctAnswerIndex, // Use the new index property
-                  onChanged: (val) {
-                    setState(() {
-                      question.correctAnswerIndex =
-                          val; // Update the index on change
-                    });
-                  },
-                  title: TextFormField(
-                    initialValue: question.options[i],
-                    onChanged: (val) => question.options[i] = val,
-                    decoration: InputDecoration(
-                      labelText: 'Option ${i + 1}',
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
+              IconButton(
+                icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                onPressed: () => _removeQuestion(index),
+              ),
+            ],
+          ),
+          _buildTextFormField(
+            label: 'Question',
+            controller: TextEditingController(text: question.question),
+            onChanged: (val) => question.question = val,
+            hint: 'Type the question text here...',
+          ),
+          _buildDropdown(
+            label: 'Question Type',
+            value: question.type,
+            items: ['Objective', 'Subjective'],
+            onChanged: (val) => setState(() => question.type = val!),
+            hint: 'Select Type',
+          ),
+
+          if (question.type == 'Objective') ...[
+            const SizedBox(height: 10),
+            const Text(
+              'Options & Correct Answer',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            ...List.generate(4, (i) {
+              return RadioListTile<int>(
+                // Changed to <int>
+                value: i, // The value is now the index
+                groupValue:
+                    question.correctAnswerIndex, // Use the new index property
+                onChanged: (val) {
+                  setState(() {
+                    question.correctAnswerIndex =
+                        val; // Update the index on change
+                  });
+                },
+                title: TextFormField(
+                  initialValue: question.options[i],
+                  onChanged: (val) => question.options[i] = val,
+                  decoration: InputDecoration(
+                    labelText: 'Option ${i + 1}',
+                    filled: true,
+                    fillColor: Colors.grey[50],
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
                     ),
                   ),
-                );
-              }),
-            ],
-            if (question.type == 'Subjective')
-              _buildTextFormField(
-                label: 'Answer',
-                controller: TextEditingController(
-                  text: question.subjectiveAnswer,
                 ),
-                onChanged: (val) => question.subjectiveAnswer = val,
-                maxLines: 3,
-                hint: 'Provide the answer here...',
-              ),
+              );
+            }),
           ],
-        ),
+          if (question.type == 'Subjective')
+            _buildTextFormField(
+              label: 'Answer',
+              controller: TextEditingController(
+                text: question.subjectiveAnswer,
+              ),
+              onChanged: (val) => question.subjectiveAnswer = val,
+              maxLines: 3,
+              hint: 'Provide the answer here...',
+            ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _addQuestion() {
     setState(() {
       _questions.add(PracticeQuestion());
     });
   }
+
+void _removeQuestion(int index) {
+  setState(() {
+    _questions.removeAt(index);
+  });
+}
 
   Widget _buildMaterialHistory() {
     return Card(
