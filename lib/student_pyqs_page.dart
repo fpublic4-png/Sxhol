@@ -155,7 +155,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
       appBar: AppBar(
         title: const Text(
           'Previous Year Questions (PYQs)',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -208,7 +208,7 @@ class _StudentPyqsPageState extends State<StudentPyqsPage> {
         children: [
           const Text(
             'PYQ Library',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green),
           ),
           const SizedBox(height: 8),
           const Text(

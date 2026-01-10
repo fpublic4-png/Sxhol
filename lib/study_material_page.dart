@@ -165,7 +165,7 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
         title: Text(
           _isEditing ? 'Edit Your Subjects' : 'Study Material',
           style: const TextStyle(
-            color: Colors.black,
+            color: Colors.green, // Changed color to green
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -246,8 +246,8 @@ class _StudyMaterialPageState extends State<StudyMaterialPage> {
           onSave: _saveSubjects,
           onCancel:
               _hasSelectedSubjects // Only show cancel button if they've selected subjects before
-              ? () => setState(() => _isEditing = false)
-              : null,
+                  ? () => setState(() => _isEditing = false)
+                  : null,
         );
       } else {
         return const Center(
