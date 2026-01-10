@@ -444,11 +444,17 @@ class _ChapterDetailsPageState extends State<ChapterDetailsPage> {
                 : null,
             onTap: () {
               if (videoUrl != null && videoUrl.isNotEmpty) {
+                String finalUrl;
+                if (videoUrl.startsWith('http')) {
+                  finalUrl = videoUrl;
+                } else {
+                  finalUrl = 'https://player.vimeo.com/video/$videoUrl';
+                }
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => VideoPlayerPage(
-                      videoUrl: 'https://player.vimeo.com/video/$videoUrl',
+                      videoUrl: finalUrl,
                       lectureTitle: title,
                     ),
                   ),
