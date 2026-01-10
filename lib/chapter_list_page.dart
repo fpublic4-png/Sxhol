@@ -19,24 +19,19 @@ class ChapterListPage extends StatefulWidget {
 }
 
 class _ChapterListPageState extends State<ChapterListPage> {
-  late Future<List<DocumentSnapshot>> _chaptersFuture;
+  late Stream<QuerySnapshot> _chaptersStream;
   late FirebaseFirestore _firestore;
 
   @override
   void initState() {
     super.initState();
     _firestore = FirebaseFirestore.instance;
-    _chaptersFuture = _fetchChapters();
-  }
-
-  Future<List<DocumentSnapshot>> _fetchChapters() async {
-    final chaptersQuery = await _firestore
+    _chaptersStream = _firestore
         .collection('chapters')
         .where('subject', isEqualTo: widget.subject.toLowerCase())
         .where('class', isEqualTo: widget.studentClass)
         .where('section', isEqualTo: widget.studentSection)
-        .get();
-    return chaptersQuery.docs;
+        .snapshots(); // Use snapshots() to get a real-time stream without ordering
   }
 
   @override
@@ -57,9 +52,12 @@ class _ChapterListPageState extends State<ChapterListPage> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: FutureBuilder<List<DocumentSnapshot>>(
-        future: _chaptersFuture,
+      body: StreamBuilder<QuerySnapshot>(
+        stream: _chaptersStream,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(
@@ -67,10 +65,7 @@ class _ChapterListPageState extends State<ChapterListPage> {
               ),
             );
           }
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -83,17 +78,29 @@ class _ChapterListPageState extends State<ChapterListPage> {
                   ),
                   Text(
                     'Class: ${widget.studentClass} - ${widget.studentSection}',
-                     style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(context).textTheme.bodySmall,
                   )
                 ],
               ),
             );
           }
+
+          final chapters = snapshot.data!.docs;
+
+          // Manually sort the list of chapters based on the 'order' field
+          chapters.sort((a, b) {
+            final aData = a.data() as Map<String, dynamic>?;
+            final bData = b.data() as Map<String, dynamic>?;
+            final aOrder = aData?['order'] as num? ?? 0;
+            final bOrder = bData?['order'] as num? ?? 0;
+            return aOrder.compareTo(bOrder);
+          });
+
           return ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            itemCount: snapshot.data!.length,
+            itemCount: chapters.length,
             itemBuilder: (context, index) {
-              final chapter = snapshot.data![index];
+              final chapter = chapters[index];
               final chapterData = chapter.data() as Map<String, dynamic>?;
               final chapterName =
                   chapterData?['name'] as String? ?? 'Unnamed Chapter';
@@ -106,7 +113,8 @@ class _ChapterListPageState extends State<ChapterListPage> {
                       builder: (context) => ChapterDetailsPage(
                         subject: widget.subject,
                         chapter: chapterName,
-                        studentClass: '${widget.studentClass}-${widget.studentSection}',
+                        studentClass:
+                            '${widget.studentClass}-${widget.studentSection}',
                       ),
                     ),
                   );
