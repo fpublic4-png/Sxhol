@@ -47,7 +47,11 @@ class _StudentLoginPageState extends State<StudentLoginPage> {
         await prefs.setString('userId', _studentIdController.text.trim());
 
         if (!mounted) return;
-        Navigator.pushNamed(context, '/student_dashboard');
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/student_dashboard',
+          (Route<dynamic> route) => false,
+        );
       } else {
         _showErrorDialog('Invalid Student ID or password.');
       }

@@ -29,7 +29,11 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         await prefs.setString('userId', _emailController.text.trim());
 
         if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/admin_dashboard');
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/admin_dashboard',
+          (Route<dynamic> route) => false,
+        );
       } else {
         _showErrorDialog('Invalid email or password.');
       }

@@ -34,7 +34,11 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
         ); // Save the email
 
         if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/teacher_dashboard');
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/teacher_dashboard',
+          (Route<dynamic> route) => false,
+        );
       } else {
         _showErrorDialog('Invalid Teacher ID or password.');
       }
