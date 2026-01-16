@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:myapp/teacher_migration_tool.dart';
 
 class ManageTeachersPage extends StatelessWidget {
   const ManageTeachersPage({super.key});
@@ -19,7 +21,28 @@ class ManageTeachersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage Teachers')),
+      appBar: AppBar(
+        title: const Text('Manage Teachers'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: ElevatedButton.icon(
+              onPressed: () => TeacherMigrationTool.migrateTeachers(context),
+              icon: const Icon(Icons.sync, color: Colors.white),
+              label: const Text(
+                'Migrate Teachers',
+                style: TextStyle(color: Colors.white),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8.0),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -155,6 +178,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
   final _qualificationController = TextEditingController();
   final _subjectsController = TextEditingController();
 
+  bool _isLoading = false;
   Map<String, List<String>> _classesTaught = {};
   final List<String> _classes = [
     'Nursery',
@@ -190,7 +214,6 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
       _teacherIdController.text = data['teacherId'] ?? '';
       _nameController.text = data['name'] ?? '';
       _emailController.text = data['email'] ?? '';
-      _passwordController.text = data['password'] ?? '';
       _phoneController.text = data['phone'] ?? '';
       _qualificationController.text = data['qualification'] ?? '';
 
@@ -225,6 +248,82 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
     }
   }
 
+  Future<void> _saveTeacher() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isLoading = true;
+      });
+
+      try {
+        final email = _emailController.text.trim();
+        final password = _passwordController.text;
+
+        UserCredential? userCredential;
+
+        if (widget.teacher == null) {
+          // Create new user in Firebase Auth
+          userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+            email: email,
+            password: password,
+          );
+        }
+
+        final subjectsList = _subjectsController.text
+            .split(',')
+            .map((s) => s.trim().toLowerCase())
+            .where((s) => s.isNotEmpty)
+            .toList();
+
+        final teacherData = {
+          'teacherId': _teacherIdController.text,
+          'name': _nameController.text,
+          'email': email,
+          'phone': _phoneController.text,
+          'qualification': _qualificationController.text,
+          'subjects': subjectsList,
+          'classes_taught': _classesTaught,
+          'house': _selectedHouse,
+          'isClassTeacher': _isClassTeacher,
+          'classTeacherClass': _isClassTeacher ? _classTeacherClass : null,
+          'classTeacherSection': _isClassTeacher ? _classTeacherSection : null,
+          if (userCredential != null) 'uid': userCredential.user!.uid,
+        };
+
+        if (widget.teacher == null) {
+          await FirebaseFirestore.instance.collection('teachers').doc(userCredential!.user!.uid).set(teacherData);
+
+        } else {
+          await FirebaseFirestore.instance
+              .collection('teachers')
+              .doc(widget.teacher!.id)
+              .update(teacherData);
+        }
+
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
+      } on FirebaseAuthException catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(e.message ?? 'An error occurred')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to save teacher: $e')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -239,7 +338,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
                 controller: _teacherIdController,
                 decoration: const InputDecoration(labelText: 'Teacher ID'),
                 validator: (value) =>
-                    value!.isEmpty ? 'Enter a teacher ID' : null,
+                value!.isEmpty ? 'Enter a teacher ID' : null,
               ),
               TextFormField(
                 controller: _nameController,
@@ -253,13 +352,14 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
                     ? 'Enter a valid email'
                     : null,
               ),
-              TextFormField(
-                controller: _passwordController,
-                decoration: const InputDecoration(labelText: 'Password'),
-                obscureText: true,
-                validator: (value) =>
-                    value!.isEmpty ? 'Enter a password' : null,
-              ),
+              if (widget.teacher == null)
+                TextFormField(
+                  controller: _passwordController,
+                  decoration: const InputDecoration(labelText: 'Password'),
+                  obscureText: true,
+                  validator: (value) =>
+                  value!.isEmpty ? 'Enter a password' : null,
+                ),
               TextFormField(
                 controller: _phoneController,
                 decoration: const InputDecoration(labelText: 'Phone'),
@@ -399,52 +499,13 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: () async {
-            if (_formKey.currentState!.validate()) {
-              final subjectsList = _subjectsController.text
-                  .split(',')
-                  .map((s) => s.trim().toLowerCase())
-                  .where((s) => s.isNotEmpty)
-                  .toList();
-
-              final teacherData = {
-                'teacherId': _teacherIdController.text,
-                'name': _nameController.text,
-                'email': _emailController.text,
-                'password': _passwordController.text,
-                'phone': _phoneController.text,
-                'qualification': _qualificationController.text,
-                'subjects': subjectsList,
-                'classes_taught': _classesTaught,
-                'house': _selectedHouse,
-                'isClassTeacher': _isClassTeacher,
-                'classTeacherClass': _isClassTeacher
-                    ? _classTeacherClass
-                    : null,
-                'classTeacherSection': _isClassTeacher
-                    ? _classTeacherSection
-                    : null,
-              };
-
-              if (widget.teacher == null) {
-                await FirebaseFirestore.instance
-                    .collection('teachers')
-                    .add(teacherData);
-              } else {
-                await FirebaseFirestore.instance
-                    .collection('teachers')
-                    .doc(widget.teacher!.id)
-                    .update(teacherData);
-              }
-
-              if (mounted) {
-                Navigator.of(context).pop();
-              }
-            }
-          },
-          child: Text(widget.teacher == null ? 'Add' : 'Update'),
-        ),
+        if (_isLoading)
+          const CircularProgressIndicator()
+        else
+          ElevatedButton(
+            onPressed: _saveTeacher,
+            child: Text(widget.teacher == null ? 'Add' : 'Update'),
+          ),
       ],
     );
   }

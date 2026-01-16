@@ -2,7 +2,10 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:myapp/edit_student_form.dart';
+import 'package:myapp/migration_tool.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'add_student_form.dart';
 
 class ManageStudentsPage extends StatefulWidget {
   const ManageStudentsPage({super.key});
@@ -68,10 +71,18 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
     showDialog(
       context: context,
       builder: (context) {
-        return AddStudentDialog(
-          userRole: _userRole,
-          teacherClass: _teacherClass,
-          teacherSection: _teacherSection,
+        return Dialog(
+          child: AddStudentForm(
+            onStudentAdded: () {
+               if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Student added successfully!'),
+                  ),
+                );
+              }
+            },
+          ),
         );
       },
     );
@@ -149,6 +160,24 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
       appBar: AppBar(
         title: const Text('Manage Students'),
         actions: [
+           if (_userRole == 'admin')
+            Padding(
+              padding: const EdgeInsets.only(right: 16.0),
+              child: ElevatedButton.icon(
+                onPressed: () => MigrationTool.migrateStudents(context),
+                icon: const Icon(Icons.sync, color: Colors.white),
+                label: const Text(
+                  'Migrate Students',
+                  style: TextStyle(color: Colors.white),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.0),
+                  ),
+                ),
+              ),
+            ),
           if (canAddStudent)
             Padding(
               padding: const EdgeInsets.only(right: 16.0),
@@ -249,7 +278,7 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          studentData['name'] ?? 'No Name',
+                                          studentData['fullName'] ?? 'No Name',
                                           style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 16,
@@ -318,266 +347,5 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
       // Admin sees all students
       return FirebaseFirestore.instance.collection('students').snapshots();
     }
-  }
-}
-
-class AddStudentDialog extends StatefulWidget {
-  final String? userRole;
-  final String? teacherClass;
-  final String? teacherSection;
-
-  const AddStudentDialog({
-    super.key,
-    this.userRole,
-    this.teacherClass,
-    this.teacherSection,
-  });
-
-  @override
-  State<AddStudentDialog> createState() => _AddStudentDialogState();
-}
-
-class _AddStudentDialogState extends State<AddStudentDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _studentIdController = TextEditingController();
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _fatherNameController = TextEditingController();
-  final _fatherPhoneController = TextEditingController();
-  final _motherNameController = TextEditingController();
-  String? _selectedClass;
-  String? _selectedSection;
-  String? _selectedHouse;
-  bool _passwordVisible = false;
-
-  final List<String> _classes = [
-    'Nursery',
-    'LKG',
-    'UKG',
-    '1',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    '10',
-    '11',
-    '12',
-  ];
-  final List<String> _sections = ['A', 'B', 'C', 'D', 'E'];
-  final List<String> _houses = ['Earth', 'Uranus', 'Saturn', 'Mars'];
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.userRole == 'teacher') {
-      _selectedClass = widget.teacherClass;
-      _selectedSection = widget.teacherSection;
-    }
-  }
-
-  @override
-  void dispose() {
-    _studentIdController.dispose();
-    _nameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _phoneController.dispose();
-    _addressController.dispose();
-    _fatherNameController.dispose();
-    _fatherPhoneController.dispose();
-    _motherNameController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _addStudent() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    final studentData = {
-      'studentId': _studentIdController.text,
-      'name': _nameController.text,
-      'email': _emailController.text,
-      'password': _passwordController.text,
-      'phone': _phoneController.text,
-      'address': _addressController.text,
-      'fatherName': _fatherNameController.text,
-      'fatherPhone': _fatherPhoneController.text,
-      'motherName': _motherNameController.text,
-      'class': _selectedClass,
-      'section': _selectedSection,
-      'house': _selectedHouse,
-    };
-
-    try {
-      await FirebaseFirestore.instance.collection('students').add(studentData);
-
-      if (mounted) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Student added successfully!')),
-        );
-      }
-    } catch (e, s) {
-      developer.log(
-        'Error saving student',
-        name: 'myapp.manage_students',
-        error: e,
-        stackTrace: s,
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to save student: $e')));
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isTeacher = widget.userRole == 'teacher';
-
-    return AlertDialog(
-      title: const Text('Add Student'),
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _studentIdController,
-                decoration: const InputDecoration(labelText: 'Student ID'),
-                validator: (value) =>
-                    value!.isEmpty ? 'Please enter a student ID' : null,
-              ),
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Full Name'),
-                validator: (value) =>
-                    value!.isEmpty ? 'Please enter a name' : null,
-              ),
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Email'),
-                validator: (value) => value!.isEmpty || !value.contains('@')
-                    ? 'Enter a valid email'
-                    : null,
-              ),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: !_passwordVisible,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _passwordVisible
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                    ),
-                    onPressed: () =>
-                        setState(() => _passwordVisible = !_passwordVisible),
-                  ),
-                ),
-                validator: (value) =>
-                    value!.isEmpty ? 'Please enter a password' : null,
-              ),
-              TextFormField(
-                controller: _phoneController,
-                decoration: const InputDecoration(labelText: 'Phone'),
-              ),
-              TextFormField(
-                controller: _addressController,
-                decoration: const InputDecoration(labelText: 'Address'),
-              ),
-              TextFormField(
-                controller: _fatherNameController,
-                decoration: const InputDecoration(labelText: 'Father\'s Name'),
-              ),
-              TextFormField(
-                controller: _fatherPhoneController,
-                decoration: const InputDecoration(labelText: 'Father\'s Phone'),
-              ),
-              TextFormField(
-                controller: _motherNameController,
-                decoration: const InputDecoration(labelText: 'Mother\'s Name'),
-              ),
-              if (!isTeacher)
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _selectedClass,
-                        hint: const Text('Select Class'),
-                        items: _classes.map((String value) {
-                          return DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(value),
-                          );
-                        }).toList(),
-                        onChanged: (newValue) =>
-                            setState(() => _selectedClass = newValue),
-                        validator: (value) =>
-                            value == null ? 'Please select a class' : null,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _selectedSection,
-                        hint: const Text('Select Section'),
-                        items: _sections.map((String value) {
-                          return DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(value),
-                          );
-                        }).toList(),
-                        onChanged: (newValue) =>
-                            setState(() => _selectedSection = newValue),
-                        validator: (value) =>
-                            value == null ? 'Please select a section' : null,
-                      ),
-                    ),
-                  ],
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                  child: Text(
-                    'Class: $_selectedClass - Section $_selectedSection',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedHouse,
-                hint: const Text('Select House'),
-                items: _houses.map((String house) {
-                  return DropdownMenuItem<String>(
-                    value: house,
-                    child: Text(house),
-                  );
-                }).toList(),
-                onChanged: (newValue) =>
-                    setState(() => _selectedHouse = newValue),
-                validator: (value) =>
-                    value == null ? 'Please select a house' : null,
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(onPressed: _addStudent, child: const Text('Add')),
-      ],
-    );
   }
 }

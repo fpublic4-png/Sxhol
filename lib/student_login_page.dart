@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'dart:developer' as developer;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:developer' as developer;
 
 class StudentLoginPage extends StatefulWidget {
   const StudentLoginPage({super.key});
@@ -14,6 +15,7 @@ class _StudentLoginPageState extends State<StudentLoginPage> {
   final _studentIdController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -34,17 +36,54 @@ class _StudentLoginPageState extends State<StudentLoginPage> {
   }
 
   Future<void> _login() async {
+    if (_studentIdController.text.trim().isEmpty ||
+        _passwordController.text.isEmpty) {
+      _showErrorDialog('Please enter both Student ID and password.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
-      final students = FirebaseFirestore.instance.collection('students');
-      final studentQuery = await students
-          .where('studentId', isEqualTo: _studentIdController.text.trim())
-          .where('password', isEqualTo: _passwordController.text)
+      final studentId = _studentIdController.text.trim();
+      final password = _passwordController.text;
+
+      // 1. Fetch student data from Firestore to get the email
+      final studentQuery = await FirebaseFirestore.instance
+          .collection('students')
+          .where('studentId', isEqualTo: studentId)
+          .limit(1)
           .get();
 
-      if (studentQuery.docs.isNotEmpty) {
+      if (studentQuery.docs.isEmpty) {
+        _showErrorDialog('Invalid Student ID or password.');
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      final studentData = studentQuery.docs.first.data();
+      final email = studentData['email'] as String?;
+
+      if (email == null || email.isEmpty) {
+        _showErrorDialog('Could not find a valid email for this student. Please contact administration.');
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      // 2. Sign in with Firebase Auth using the fetched email
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      if (credential.user != null) {
+        // On successful authentication, save session and navigate
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('userRole', 'student');
-        await prefs.setString('userId', _studentIdController.text.trim());
+        await prefs.setString('userId', studentId);
+        await prefs.setString('userEmail', email);
 
         if (!mounted) return;
         Navigator.pushNamedAndRemoveUntil(
@@ -52,23 +91,37 @@ class _StudentLoginPageState extends State<StudentLoginPage> {
           '/student_dashboard',
           (Route<dynamic> route) => false,
         );
-      } else {
-        _showErrorDialog('Invalid Student ID or password.');
       }
+    } on FirebaseAuthException catch (e) {
+      developer.log(
+        'Firebase Auth login failed',
+        name: 'myapp.student_login',
+        error: e,
+      );
+      String message = 'Invalid Student ID or password.';
+      if (e.code == 'invalid-email') {
+         message = 'The Student ID is linked to an invalid email format.';
+      }
+      _showErrorDialog(message);
     } catch (e, s) {
       developer.log(
-        'Login failed due to Firestore error. Check for an index creation link in the error message.',
+        'An unexpected error occurred during login.',
         name: 'myapp.student_login',
         error: e,
         stackTrace: s,
       );
-      _showErrorDialog(
-        'An error occurred. Please check the debug console for details.',
-      );
+      _showErrorDialog('An unexpected error occurred. Please try again later.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
   void _showErrorDialog(String message) {
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (context) {
@@ -141,6 +194,7 @@ class _StudentLoginPageState extends State<StudentLoginPage> {
                       borderRadius: BorderRadius.circular(8.0),
                     ),
                   ),
+                  enabled: !_isLoading,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -164,21 +218,25 @@ class _StudentLoginPageState extends State<StudentLoginPage> {
                       },
                     ),
                   ),
+                  enabled: !_isLoading,
                 ),
                 const SizedBox(height: 32),
-                ElevatedButton.icon(
-                  onPressed: _login,
-                  icon: const Icon(Icons.arrow_forward, color: Colors.white),
-                  label: const Text('Sign In', style: TextStyle(fontSize: 18)),
-                  style: ElevatedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.green,
-                    minimumSize: const Size(double.infinity, 56),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.0),
+                if (_isLoading)
+                  const CircularProgressIndicator()
+                else
+                  ElevatedButton.icon(
+                    onPressed: _login,
+                    icon: const Icon(Icons.arrow_forward, color: Colors.white),
+                    label: const Text('Sign In', style: TextStyle(fontSize: 18)),
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.green,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.0),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

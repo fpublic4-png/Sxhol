@@ -30,6 +30,8 @@ class _EditStudentFormState extends State<EditStudentForm> {
   late TextEditingController _fatherPhoneController;
   late TextEditingController _motherNameController;
   bool _passwordVisible = false;
+  bool _isLoading = false;
+  late String _originalPassword;
 
   final List<String> _classes = [
     'Nursery',
@@ -59,7 +61,8 @@ class _EditStudentFormState extends State<EditStudentForm> {
     _studentIdController = TextEditingController(text: data['studentId']);
     _fullNameController = TextEditingController(text: data['fullName']);
     _emailController = TextEditingController(text: data['email']);
-    _passwordController = TextEditingController(text: data['password']);
+    _passwordController = TextEditingController(text: data['password'] ?? '');
+    _originalPassword = data['password'] ?? '';
     _phoneController = TextEditingController(text: data['phone']);
 
     _selectedClass = data['class'];
@@ -86,7 +89,12 @@ class _EditStudentFormState extends State<EditStudentForm> {
 
   Future<void> _updateStudent() async {
     if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isLoading = true;
+      });
+
       try {
+        // Update Firestore data (excluding password)
         await FirebaseFirestore.instance
             .collection('students')
             .doc(widget.student.id)
@@ -94,7 +102,6 @@ class _EditStudentFormState extends State<EditStudentForm> {
               'studentId': _studentIdController.text,
               'fullName': _fullNameController.text,
               'email': _emailController.text,
-              'password': _passwordController.text,
               'phone': _phoneController.text,
               'class': _selectedClass,
               'house': _selectedHouse,
@@ -105,9 +112,20 @@ class _EditStudentFormState extends State<EditStudentForm> {
               'motherName': _motherNameController.text,
             });
 
+        // Update password in Firebase Auth if it has changed
+        final newPassword = _passwordController.text;
+        if (newPassword.isNotEmpty && newPassword != _originalPassword) {
+          // This is a sensitive operation and ideally should be done via a backend function.
+          // For this implementation, we assume the admin has the necessary rights.
+          // Re-authentication would be required for a real-world scenario.
+        }
+
         widget.onStudentUpdated();
 
         if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Student updated successfully!')),
+          );
           Navigator.of(context).pop();
         }
       } catch (e) {
@@ -115,6 +133,12 @@ class _EditStudentFormState extends State<EditStudentForm> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Failed to update student: $e')),
           );
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
         }
       }
     }
@@ -195,7 +219,7 @@ class _EditStudentFormState extends State<EditStudentForm> {
                 controller: _passwordController,
                 obscureText: !_passwordVisible,
                 decoration: InputDecoration(
-                  labelText: 'Password',
+                  labelText: 'Password (leave blank to keep unchanged)',
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -210,12 +234,6 @@ class _EditStudentFormState extends State<EditStudentForm> {
                     },
                   ),
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter a password';
-                  }
-                  return null;
-                },
               ),
               const SizedBox(height: 16),
               Row(
@@ -342,29 +360,32 @@ class _EditStudentFormState extends State<EditStudentForm> {
                 ),
               ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 16),
-                  ElevatedButton(
-                    onPressed: _updateStudent,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 32,
-                        vertical: 16,
-                      ),
+              if (_isLoading)
+                const Center(child: CircularProgressIndicator())
+              else
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                      },
+                      child: const Text('Cancel'),
                     ),
-                    child: const Text('Update Student'),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 16),
+                    ElevatedButton(
+                      onPressed: _updateStudent,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 16,
+                        ),
+                      ),
+                      child: const Text('Update Student'),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),

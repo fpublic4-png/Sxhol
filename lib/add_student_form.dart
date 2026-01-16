@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class AddStudentForm extends StatefulWidget {
   final VoidCallback onStudentAdded;
@@ -25,18 +26,30 @@ class _AddStudentFormState extends State<AddStudentForm> {
   final _fatherPhoneController = TextEditingController();
   final _motherNameController = TextEditingController();
   bool _passwordVisible = false;
+  bool _isLoading = false;
 
   final List<String> _houses = ['Earth', 'Uranus', 'Saturn', 'Mars'];
   final List<String> _sections = ['Sec A', 'Sec B', 'Sec C', 'Sec D', 'Sec E'];
 
   Future<void> _addStudent() async {
     if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isLoading = true;
+      });
+
       try {
-        await FirebaseFirestore.instance.collection('students').add({
-          'studentId': _studentIdController.text,
+        // 1. Create user in Firebase Auth with the provided email
+        final email = _emailController.text.trim();
+        final password = _passwordController.text;
+
+        UserCredential userCredential = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(email: email, password: password);
+
+        // 2. Save student data to Firestore
+        await FirebaseFirestore.instance.collection('students').doc(userCredential.user!.uid).set({
+          'studentId': _studentIdController.text.trim(),
           'fullName': _fullNameController.text,
-          'email': _emailController.text,
-          'password': _passwordController.text,
+          'email': email,
           'phone': _phoneController.text,
           'class': _classController.text,
           'house': _selectedHouse,
@@ -45,18 +58,40 @@ class _AddStudentFormState extends State<AddStudentForm> {
           'fatherName': _fatherNameController.text,
           'fatherPhone': _fatherPhoneController.text,
           'motherName': _motherNameController.text,
+          'uid': userCredential.user!.uid,
         });
 
         widget.onStudentAdded();
 
         if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Student added successfully!')),
+          );
           Navigator.of(context).pop();
+        }
+      } on FirebaseAuthException catch (e) {
+        String message = 'An error occurred. Please try again.';
+        if (e.code == 'weak-password') {
+          message = 'The password provided is too weak.';
+        } else if (e.code == 'email-already-in-use') {
+          message = 'An account already exists for that email address.';
+        } else if (e.code == 'invalid-email') {
+          message = 'The email address is not valid.';
+        }
+         if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text('Failed to add student: $e')));
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
         }
       }
     }
@@ -270,29 +305,32 @@ class _AddStudentFormState extends State<AddStudentForm> {
                 ),
               ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 16),
-                  ElevatedButton(
-                    onPressed: _addStudent,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 32,
-                        vertical: 16,
-                      ),
+              if (_isLoading)
+                const Center(child: CircularProgressIndicator())
+              else
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                      },
+                      child: const Text('Cancel'),
                     ),
-                    child: const Text('Add Student'),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 16),
+                    ElevatedButton(
+                      onPressed: _addStudent,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 16,
+                        ),
+                      ),
+                      child: const Text('Add Student'),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),

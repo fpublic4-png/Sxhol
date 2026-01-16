@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'dart:developer' as developer;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:developer' as developer;
 
 class TeacherLoginPage extends StatefulWidget {
   const TeacherLoginPage({super.key});
@@ -14,24 +15,75 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
   final _teacherIdController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedCredentials();
+  }
+
+  Future<void> _loadSavedCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString('userRole') == 'teacher') {
+      final userId = prefs.getString('userId');
+      if (userId != null) {
+        setState(() {
+          _teacherIdController.text = userId;
+        });
+      }
+    }
+  }
 
   Future<void> _login() async {
+    if (_teacherIdController.text.trim().isEmpty ||
+        _passwordController.text.isEmpty) {
+      _showErrorDialog('Please enter both Teacher ID and password.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
-      final teachers = FirebaseFirestore.instance.collection('teachers');
-      final teacherQuery = await teachers
-          .where('teacherId', isEqualTo: _teacherIdController.text.trim())
-          .where('password', isEqualTo: _passwordController.text)
+      final teacherId = _teacherIdController.text.trim();
+      final password = _passwordController.text;
+
+      // 1. Fetch teacher data from Firestore to get the email
+      final teacherQuery = await FirebaseFirestore.instance
+          .collection('teachers')
+          .where('teacherId', isEqualTo: teacherId)
+          .limit(1)
           .get();
 
-      if (teacherQuery.docs.isNotEmpty) {
-        final teacherData = teacherQuery.docs.first.data();
+      if (teacherQuery.docs.isEmpty) {
+        _showErrorDialog('Invalid Teacher ID or password.');
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      final teacherData = teacherQuery.docs.first.data();
+      final email = teacherData['email'] as String?;
+
+      if (email == null || email.isEmpty) {
+        _showErrorDialog('Could not find a valid email for this teacher. Please contact administration.');
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      // 2. Sign in with Firebase Auth using the fetched email
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      if (credential.user != null) {
+        // On successful authentication, save session and navigate
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('userRole', 'teacher');
-        await prefs.setString('teacherId', _teacherIdController.text.trim());
-        await prefs.setString(
-          'userEmail',
-          teacherData['email'],
-        ); // Save the email
+        await prefs.setString('userId', teacherId);
+        await prefs.setString('userEmail', email);
 
         if (!mounted) return;
         Navigator.pushNamedAndRemoveUntil(
@@ -39,23 +91,37 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
           '/teacher_dashboard',
           (Route<dynamic> route) => false,
         );
-      } else {
-        _showErrorDialog('Invalid Teacher ID or password.');
       }
+    } on FirebaseAuthException catch (e) {
+      developer.log(
+        'Firebase Auth login failed',
+        name: 'myapp.teacher_login',
+        error: e,
+      );
+      String message = 'Invalid Teacher ID or password.';
+      if (e.code == 'invalid-email') {
+         message = 'The Teacher ID is linked to an invalid email format.';
+      }
+      _showErrorDialog(message);
     } catch (e, s) {
       developer.log(
-        'Login failed due to Firestore error. Check for an index creation link in the error message.',
+        'An unexpected error occurred during login.',
         name: 'myapp.teacher_login',
         error: e,
         stackTrace: s,
       );
-      _showErrorDialog(
-        'An error occurred. Please check the debug console for details.',
-      );
+      _showErrorDialog('An unexpected error occurred. Please try again later.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
   void _showErrorDialog(String message) {
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (context) {
@@ -81,7 +147,7 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.green),
+          icon: const Icon(Icons.arrow_back, color: Colors.blueAccent),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -110,7 +176,7 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: Colors.green,
+                    color: Colors.blueAccent,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -124,11 +190,11 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
                   controller: _teacherIdController,
                   decoration: InputDecoration(
                     labelText: 'Teacher ID',
-                    prefixIcon: const Icon(Icons.person_outline),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8.0),
                     ),
                   ),
+                  enabled: !_isLoading,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -136,7 +202,6 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
                   obscureText: !_isPasswordVisible,
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8.0),
                     ),
@@ -153,21 +218,25 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
                       },
                     ),
                   ),
+                  enabled: !_isLoading,
                 ),
                 const SizedBox(height: 32),
-                ElevatedButton.icon(
-                  onPressed: _login,
-                  icon: const Icon(Icons.arrow_forward, color: Colors.white),
-                  label: const Text('Sign In', style: TextStyle(fontSize: 18)),
-                  style: ElevatedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.green,
-                    minimumSize: const Size(double.infinity, 56),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.0),
+                if (_isLoading)
+                  const CircularProgressIndicator()
+                else
+                  ElevatedButton.icon(
+                    onPressed: _login,
+                    icon: const Icon(Icons.arrow_forward, color: Colors.white),
+                    label: const Text('Sign In', style: TextStyle(fontSize: 18)),
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.blueAccent,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.0),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
