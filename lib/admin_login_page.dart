@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'dart:developer' as developer;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:developer' as developer;
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
@@ -14,19 +14,31 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _isLoading = false;
 
   Future<void> _login() async {
-    try {
-      final admins = FirebaseFirestore.instance.collection('admins');
-      final adminQuery = await admins
-          .where('email', isEqualTo: _emailController.text.trim())
-          .where('password', isEqualTo: _passwordController.text)
-          .get();
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      _showErrorDialog('Please enter both email and password.');
+      return;
+    }
 
-      if (adminQuery.docs.isNotEmpty) {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      if (credential.user != null) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('userRole', 'admin');
-        await prefs.setString('userId', _emailController.text.trim());
+        await prefs.setString('userEmail', email);
 
         if (!mounted) return;
         Navigator.pushNamedAndRemoveUntil(
@@ -34,23 +46,33 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
           '/admin_dashboard',
           (Route<dynamic> route) => false,
         );
-      } else {
-        _showErrorDialog('Invalid email or password.');
       }
+    } on FirebaseAuthException catch (e) {
+      developer.log(
+        'Firebase Auth login failed for admin',
+        name: 'myapp.admin_login',
+        error: e,
+      );
+      _showErrorDialog('Invalid email or password.');
     } catch (e, s) {
       developer.log(
-        'Login failed due to Firestore error. Check for an index creation link in the error message.',
+        'An unexpected error occurred during admin login.',
         name: 'myapp.admin_login',
         error: e,
         stackTrace: s,
       );
-      _showErrorDialog(
-        'An error occurred. Please check the debug console for details.',
-      );
+      _showErrorDialog('An unexpected error occurred. Please try again later.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
   void _showErrorDialog(String message) {
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (context) {
@@ -119,11 +141,12 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   controller: _emailController,
                   decoration: InputDecoration(
                     labelText: 'Email',
-                    prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8.0),
                     ),
                   ),
+                  enabled: !_isLoading,
+                  keyboardType: TextInputType.emailAddress,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -131,7 +154,6 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   obscureText: !_isPasswordVisible,
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8.0),
                     ),
@@ -148,21 +170,25 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                       },
                     ),
                   ),
+                  enabled: !_isLoading,
                 ),
                 const SizedBox(height: 32),
-                ElevatedButton.icon(
-                  onPressed: _login,
-                  icon: const Icon(Icons.arrow_forward, color: Colors.white),
-                  label: const Text('Sign In', style: TextStyle(fontSize: 18)),
-                  style: ElevatedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.green,
-                    minimumSize: const Size(double.infinity, 56),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.0),
+                if (_isLoading)
+                  const CircularProgressIndicator()
+                else
+                  ElevatedButton.icon(
+                    onPressed: _login,
+                    icon: const Icon(Icons.arrow_forward, color: Colors.white),
+                    label: const Text('Sign In', style: TextStyle(fontSize: 18)),
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.green,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.0),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

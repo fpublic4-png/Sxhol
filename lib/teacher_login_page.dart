@@ -147,7 +147,7 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.blueAccent),
+          icon: const Icon(Icons.arrow_back, color: Colors.green),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -176,7 +176,7 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blueAccent,
+                    color: Colors.green,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -230,7 +230,7 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
                     label: const Text('Sign In', style: TextStyle(fontSize: 18)),
                     style: ElevatedButton.styleFrom(
                       foregroundColor: Colors.white,
-                      backgroundColor: Colors.blueAccent,
+                      backgroundColor: Colors.green,
                       minimumSize: const Size(double.infinity, 56),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8.0),
