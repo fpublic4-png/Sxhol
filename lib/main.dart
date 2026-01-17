@@ -3,6 +3,7 @@ import 'package:flutter/services.dart'; // Import for SystemNavigator
 import 'package:firebase_core/firebase_core.dart';
 import 'package:myapp/admin_dashboard.dart';
 import 'package:myapp/admin_login_page.dart';
+import 'package:myapp/admin_manage_students_page.dart';
 import 'package:myapp/ai_doubt_screen.dart';
 import 'package:myapp/auth_wrapper.dart';
 import 'package:myapp/firebase_options.dart';
@@ -107,6 +108,7 @@ class _MyAppState extends State<MyApp> {
         '/admin_dashboard': (context) => const AdminDashboard(),
         '/ai_doubt_screen': (context) => const AiDoubtScreen(),
         '/manage_students': (context) => const ManageStudentsPage(),
+        '/admin_manage_students': (context) => const AdminManageStudentsPage(),
         '/manage_teachers': (context) => const ManageTeachersPage(),
         '/manage_admins': (context) => const ManageAdminsPage(),
         '/notify_students': (context) => const NotifyStudentsPage(),

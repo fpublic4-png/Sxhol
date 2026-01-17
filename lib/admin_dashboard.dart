@@ -45,7 +45,7 @@ class AdminDashboard extends StatelessWidget {
               title: const Text('Manage Students'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.pushNamed(context, '/manage_students');
+                Navigator.pushNamed(context, '/admin_manage_students');
               },
             ),
             ListTile(

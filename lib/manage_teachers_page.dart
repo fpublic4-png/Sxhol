@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:myapp/teacher_migration_tool.dart';
 
 class ManageTeachersPage extends StatelessWidget {
   const ManageTeachersPage({super.key});
@@ -23,25 +22,6 @@ class ManageTeachersPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manage Teachers'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: ElevatedButton.icon(
-              onPressed: () => TeacherMigrationTool.migrateTeachers(context),
-              icon: const Icon(Icons.sync, color: Colors.white),
-              label: const Text(
-                'Migrate Teachers',
-                style: TextStyle(color: Colors.white),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -423,7 +403,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
               }),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                initialValue: _selectedHouse,
+                value: _selectedHouse,
                 decoration: const InputDecoration(labelText: 'House'),
                 items: _houses.map((String house) {
                   return DropdownMenuItem<String>(
@@ -455,7 +435,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        initialValue: _classTeacherClass,
+                        value: _classTeacherClass,
                         decoration: const InputDecoration(labelText: 'Class'),
                         items: _classes.map((String value) {
                           return DropdownMenuItem<String>(
@@ -473,7 +453,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        initialValue: _classTeacherSection,
+                        value: _classTeacherSection,
                         decoration: const InputDecoration(labelText: 'Section'),
                         items: _sections.map((String value) {
                           return DropdownMenuItem<String>(
