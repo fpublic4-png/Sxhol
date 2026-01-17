@@ -9,6 +9,7 @@ import 'student_pyqs_page.dart';
 import 'study_material_page.dart';
 import 'attendance_report_card.dart';
 import 'lecture_progress_card.dart';
+import 'previous_test_results.dart';
 import 'todo_list_popup.dart';
 
 class StudentDashboard extends StatefulWidget {
@@ -297,6 +298,11 @@ class HomeTab extends StatelessWidget {
             LectureProgressCard(studentId: studentId!)
           else
             const Card(child: ListTile(title: Text('Loading lectures progress...'))),
+          const SizedBox(height: 16),
+          if (studentId != null)
+            PreviousTestResults(studentId: studentId!)
+          else
+            const Card(child: ListTile(title: Text('Loading test results...'))),
         ],
       ),
     );
