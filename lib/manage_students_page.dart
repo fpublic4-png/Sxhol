@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:myapp/migration_tool.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ManageStudentsPage extends StatefulWidget {
@@ -68,25 +67,6 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manage Students'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: ElevatedButton.icon(
-              onPressed: () => MigrationTool.migrateStudents(context),
-              icon: const Icon(Icons.sync, color: Colors.white),
-              label: const Text(
-                'Migrate Students',
-                style: TextStyle(color: Colors.white),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -242,7 +222,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
       try {
         UserCredential? userCredential;
 
-        // Explicitly normalize the section before saving
+        
         String? finalSection = _selectedSection;
         if (finalSection != null) {
             finalSection = finalSection.replaceAll(RegExp(r'section|sec', caseSensitive: false), '').trim();
@@ -261,7 +241,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
           'phone': _phoneController.text,
           'rollNumber': int.tryParse(_rollNumberController.text) ?? 0,
           'class': _selectedClass,
-          'section': finalSection, // Use the explicitly normalized value
+          'section': finalSection,
           'house': _selectedHouse,
           if (userCredential != null) 'uid': userCredential.user!.uid,
         };
@@ -303,19 +283,22 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
               TextFormField(controller: _phoneController, decoration: const InputDecoration(labelText: 'Phone Number')),
               TextFormField(controller: _rollNumberController, decoration: const InputDecoration(labelText: 'Roll Number'), keyboardType: TextInputType.number),
               DropdownButtonFormField<String>(
-                value: _selectedClass, decoration: const InputDecoration(labelText: 'Class'),
+                value: _selectedClass,
+                decoration: const InputDecoration(labelText: 'Class'),
                 items: _classes.map((String v) => DropdownMenuItem<String>(value: v, child: Text(v))).toList(),
                 onChanged: isClassTeacherAdding ? null : (v) => setState(() => _selectedClass = v),
                 validator: (v) => v == null ? 'Select a class' : null,
               ),
               DropdownButtonFormField<String>(
-                value: _selectedSection, decoration: const InputDecoration(labelText: 'Section'),
+                value: _selectedSection,
+                decoration: const InputDecoration(labelText: 'Section'),
                 items: _sections.map((String v) => DropdownMenuItem<String>(value: v, child: Text(v))).toList(),
                 onChanged: isClassTeacherAdding ? null : (v) => setState(() => _selectedSection = v),
                 validator: (v) => v == null ? 'Select a section' : null,
               ),
               DropdownButtonFormField<String>(
-                value: _selectedHouse, decoration: const InputDecoration(labelText: 'House'),
+                value: _selectedHouse,
+                decoration: const InputDecoration(labelText: 'House'),
                 items: _houses.map((String v) => DropdownMenuItem<String>(value: v, child: Text(v))).toList(),
                 onChanged: (v) => setState(() => _selectedHouse = v),
               ),
