@@ -16,6 +16,7 @@ import 'package:myapp/manage_students_page.dart';
 import 'package:myapp/take_attendance_page.dart';
 import 'package:myapp/test_results_page.dart';
 import 'package:myapp/manage_todo_list_page.dart';
+import 'package:myapp/teacher_notify_students_page.dart';
 
 class TeacherDashboard extends StatefulWidget {
   const TeacherDashboard({super.key});
@@ -72,94 +73,59 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   }
 
   void _onItemTapped(int index) {
-    // This handles navigation from the drawer
+    Navigator.pop(context); // Close the drawer
     switch (index) {
       case 0: // Dashboard
-        Navigator.pop(context);
         setState(() => _selectedIndex = 0);
         break;
       case 1: // Manage Chapters
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const ManageChaptersPage()),
-        );
+        Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageChaptersPage()));
         break;
       case 2: // Upload Content
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const UploadContentPage()),
-        );
+        Navigator.push(context, MaterialPageRoute(builder: (context) => const UploadContentPage()));
         break;
       case 3: // Manage Tests
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const ManageTestsPage()),
-        );
+        Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageTestsPage()));
         break;
       case 4: // Manage PYQs
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const ManagePyqsPage()),
-        );
+        Navigator.push(context, MaterialPageRoute(builder: (context) => const ManagePyqsPage()));
         break;
       case 5: // Send Homework
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const SendHomeworkPage()),
-        );
+        Navigator.push(context, MaterialPageRoute(builder: (context) => const SendHomeworkPage()));
         break;
-      case 6: // Manage Subjects (Class Teacher)
+      case 6: // Notify Students (New)
+        Navigator.push(context, MaterialPageRoute(builder: (context) => const TeacherNotifyStudentsPage()));
+        break;
+      case 7: // Manage Subjects (Class Teacher)
         if (_isClassTeacher) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ManageSubjectsPage()),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageSubjectsPage()));
         }
         break;
-      case 7: // Manage Students (Class Teacher)
+      case 8: // Manage Students (Class Teacher)
         if (_isClassTeacher) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ManageStudentsPage()),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageStudentsPage()));
         }
         break;
-      case 8: // Take Attendance (Class Teacher)
+      case 9: // Take Attendance (Class Teacher)
         if (_isClassTeacher) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const TakeAttendancePage()),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const TakeAttendancePage()));
         }
         break;
-      case 9: // Tests Result (Class Teacher)
+      case 10: // Tests Result (Class Teacher)
         if (_isClassTeacher) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const TestResultsPage()),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const TestResultsPage()));
         }
         break;
-      case 10: // Lecture Response (Class Teacher)
+      case 11: // Lecture Response (Class Teacher)
         if (_isClassTeacher) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const LectureResponsePage(),
-            ),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const LectureResponsePage()));
         }
         break;
-      case 11: // Manage To-Do List (Class Teacher)
+      case 12: // Manage To-Do List (Class Teacher)
         if (_isClassTeacher) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ManageTodoListPage()),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const ManageTodoListPage()));
         }
         break;
-      default:
-        Navigator.pop(context);
     }
   }
 
@@ -171,23 +137,13 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications),
-            onPressed: () => showDialog(
-              context: context,
-              builder: (context) => const TeacherNotificationsPopup(),
-            ),
+            onPressed: () => showDialog(context: context, builder: (context) => const TeacherNotificationsPopup()),
           ),
           GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const TeacherProfilePage(),
-              ),
-            ),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const TeacherProfilePage())),
             child: const Padding(
               padding: EdgeInsets.all(8.0),
-              child: CircleAvatar(
-                backgroundImage: NetworkImage('https://picsum.photos/200'),
-              ),
+              child: CircleAvatar(backgroundImage: NetworkImage('https://picsum.photos/200')),
             ),
           ),
         ],
@@ -198,21 +154,36 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   }
 
   Widget _buildDashboardBody() {
-    // Display content based on whether the user is a class teacher
-    if (_isClassTeacher) {
-      // CLASS TEACHER DASHBOARD
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Teacher Actions',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green),
+          ),
+          const SizedBox(height: 16),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            mainAxisSpacing: 16.0,
+            crossAxisSpacing: 16.0,
+            children: [
+              _buildDashboardCard('Manage Chapters', Icons.library_books, () => _onItemTapped(1)),
+              _buildDashboardCard('Upload Content', Icons.upload_file, () => _onItemTapped(2)),
+              _buildDashboardCard('Manage Tests', Icons.assignment, () => _onItemTapped(3)),
+              _buildDashboardCard('Manage PYQs', Icons.history_edu, () => _onItemTapped(4)),
+              _buildDashboardCard('Send Homework', Icons.send, () => _onItemTapped(5)),
+              _buildDashboardCard('Notify Students', Icons.campaign, () => _onItemTapped(6)),
+            ],
+          ),
+          if (_isClassTeacher) ...[
+            const SizedBox(height: 24),
             const Text(
               'Class Teacher Actions',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green),
             ),
             const SizedBox(height: 16),
             GridView.count(
@@ -222,149 +193,18 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
               mainAxisSpacing: 16.0,
               crossAxisSpacing: 16.0,
               children: [
-                _buildDashboardCard(
-                  'Manage Students',
-                  Icons.people,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ManageStudentsPage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Manage Subjects',
-                  Icons.subject,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ManageSubjectsPage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Take Attendance',
-                  Icons.event_available,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const TakeAttendancePage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Tests Result',
-                  Icons.bar_chart,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const TestResultsPage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Lecture Response',
-                  Icons.assignment_turned_in,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LectureResponsePage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Manage To-Do List',
-                  Icons.list_alt,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (context) => const ManageTodoListPage()),
-                  ),
-                ),
+                _buildDashboardCard('Manage Students', Icons.people, () => _onItemTapped(8)),
+                _buildDashboardCard('Manage Subjects', Icons.subject, () => _onItemTapped(7)),
+                _buildDashboardCard('Take Attendance', Icons.event_available, () => _onItemTapped(9)),
+                _buildDashboardCard('Tests Result', Icons.bar_chart, () => _onItemTapped(10)),
+                _buildDashboardCard('Lecture Response', Icons.assignment_turned_in, () => _onItemTapped(11)),
+                _buildDashboardCard('Manage To-Do List', Icons.list_alt, () => _onItemTapped(12)),
               ],
             ),
           ],
-        ),
-      );
-    } else {
-      // SUBJECT TEACHER DASHBOARD
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Subject Teacher Actions',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
-              ),
-            ),
-            const SizedBox(height: 16),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: 16.0,
-              crossAxisSpacing: 16.0,
-              children: [
-                _buildDashboardCard(
-                  'Manage Chapters',
-                  Icons.library_books,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ManageChaptersPage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Upload Content',
-                  Icons.upload_file,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const UploadContentPage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Manage Tests',
-                  Icons.assignment,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ManageTestsPage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Manage PYQs',
-                  Icons.history_edu,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ManagePyqsPage(),
-                    ),
-                  ),
-                ),
-                _buildDashboardCard(
-                  'Send Homework',
-                  Icons.send,
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const SendHomeworkPage(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
+        ],
+      ),
+    );
   }
 
   Drawer _buildDrawer() {
@@ -374,53 +214,31 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
         children: [
           DrawerHeader(
             decoration: const BoxDecoration(color: Colors.green),
-            child: Text(
-              'Welcome, ${_teacherName ?? ''}',
-              style: const TextStyle(color: Colors.white, fontSize: 24),
-            ),
+            child: Text('Welcome, ${_teacherName ?? ''}', style: const TextStyle(color: Colors.white, fontSize: 24)),
           ),
           _buildDrawerItem(Icons.dashboard, 'Dashboard', 0),
+          const Divider(),
           _buildDrawerItem(Icons.library_books, 'Manage Chapters', 1),
           _buildDrawerItem(Icons.upload_file, 'Upload Content', 2),
           _buildDrawerItem(Icons.assignment, 'Manage Tests', 3),
           _buildDrawerItem(Icons.history_edu, 'Manage PYQs', 4),
           _buildDrawerItem(Icons.send, 'Send Homework', 5),
-          if (_isClassTeacher)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Divider(),
-                const Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 8.0,
-                  ),
-                  child: Text(
-                    'Class Teacher Actions',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-                ),
-                _buildDrawerItem(Icons.subject, 'Manage Subjects', 6),
-                _buildDrawerItem(Icons.people, 'Manage Students', 7),
-                _buildDrawerItem(Icons.event_available, 'Take Attendance', 8),
-                _buildDrawerItem(Icons.bar_chart, 'Tests Result', 9),
-                _buildDrawerItem(
-                  Icons.assignment_turned_in,
-                  'Lecture Response',
-                  10,
-                ),
-                _buildDrawerItem(Icons.list_alt, 'Manage To-Do List', 11),
-              ],
+          _buildDrawerItem(Icons.campaign, 'Notify Students', 6),
+          if (_isClassTeacher) ...[
+            const Divider(),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Text('Class Teacher Actions', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
             ),
+            _buildDrawerItem(Icons.subject, 'Manage Subjects', 7),
+            _buildDrawerItem(Icons.people, 'Manage Students', 8),
+            _buildDrawerItem(Icons.event_available, 'Take Attendance', 9),
+            _buildDrawerItem(Icons.bar_chart, 'Tests Result', 10),
+            _buildDrawerItem(Icons.assignment_turned_in, 'Lecture Response', 11),
+            _buildDrawerItem(Icons.list_alt, 'Manage To-Do List', 12),
+          ],
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.logout),
-            title: const Text('Logout'),
-            onTap: _logout,
-          ),
+          ListTile(leading: const Icon(Icons.logout), title: const Text('Logout'), onTap: _logout),
         ],
       ),
     );
@@ -438,11 +256,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
           children: [
             Icon(icon, size: 50, color: Colors.green),
             const SizedBox(height: 10),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -459,14 +273,9 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
       ),
       child: ListTile(
         leading: Icon(icon, color: isSelected ? Colors.green : Colors.black87),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: isSelected ? Colors.green : Colors.black87,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
+        title: Text(title, style: TextStyle(color: isSelected ? Colors.green : Colors.black87, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
         onTap: () => _onItemTapped(index),
+        selected: isSelected,
       ),
     );
   }
