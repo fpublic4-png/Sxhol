@@ -26,6 +26,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
   String? _studentDocumentId;
   String? _studentClass;
   String? _studentSection;
+  String? _schoolId;
   bool _hasUnreadNotifications = false;
   bool _hasUnreadTests = false;
 
@@ -33,8 +34,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
   void initState() {
     super.initState();
     _fetchStudentData();
-    _checkUnreadNotifications();
-    _checkUnreadTests();
   }
 
   Future<void> _fetchStudentData() async {
@@ -42,6 +41,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
       developer.log('Fetching student data...', name: 'myapp.student_dashboard');
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
+      final schoolId = prefs.getString('selectedSchoolId');
       if (userId == null) {
         developer.log('User ID not found in SharedPreferences', name: 'myapp.student_dashboard', level: 1000);
         return;
@@ -50,6 +50,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
       final studentQuery = await FirebaseFirestore.instance
           .collection('students')
           .where('studentId', isEqualTo: userId)
+          .where('schoolId', isEqualTo: schoolId)
           .limit(1)
           .get();
 
@@ -62,10 +63,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
             _studentName = studentData['name'] ?? 'Student';
             _studentClass = studentData['class'];
             _studentSection = studentData['section'];
+            _schoolId = schoolId;
           });
+          _checkUnreadNotifications();
+          _checkUnreadTests();
         }
       } else {
-        developer.log('No student document found for studentId: $userId', name: 'myapp.student_dashboard', level: 900);
+        developer.log('No student document found for studentId: $userId and schoolId: $schoolId', name: 'myapp.student_dashboard', level: 900);
       }
     } catch (e, s) {
       developer.log('Error fetching student data', name: 'myapp.student_dashboard', error: e, stackTrace: s);
@@ -80,33 +84,26 @@ class _StudentDashboardState extends State<StudentDashboard> {
   }
 
   Future<void> _checkUnreadNotifications() async {
+    if (_schoolId == null) return;
+
     try {
       final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('userId');
-      if (userId == null) return;
+      final lastReadTimestamp = prefs.getString('lastReadNotificationTimestamp');
 
-      // Wait for student data to be loaded
-      while (_studentClass == null || _studentSection == null) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        if (!mounted) return; // Exit if widget is disposed
+      Query query = FirebaseFirestore.instance
+          .collection('notifications')
+          .where('schoolId', isEqualTo: _schoolId)
+          .where('user', isEqualTo: 'student');
+
+      if (lastReadTimestamp != null) {
+        query = query.where('timestamp', isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(int.parse(lastReadTimestamp)));
       }
 
-      final notificationsSnapshot = await FirebaseFirestore.instance
-          .collection('notifications')
-          .where('isRead', isEqualTo: false)
-          .where('class', isEqualTo: _studentClass)
-          .where('section', isEqualTo: _studentSection)
-          .get();
-
-      final globalNotificationsSnapshot = await FirebaseFirestore.instance
-          .collection('notifications')
-          .where('isRead', isEqualTo: false)
-          .where('class', isEqualTo: 'All')
-          .get();
+      final snapshot = await query.get();
 
       if (mounted) {
         setState(() {
-          _hasUnreadNotifications = notificationsSnapshot.docs.isNotEmpty || globalNotificationsSnapshot.docs.isNotEmpty;
+          _hasUnreadNotifications = snapshot.docs.isNotEmpty;
         });
       }
     } catch (e) {
@@ -136,13 +133,17 @@ class _StudentDashboardState extends State<StudentDashboard> {
           contentPadding: EdgeInsets.zero,
           backgroundColor: Colors.transparent,
           elevation: 0,
-          content: const StudentNotificationsPopup(),
+          content: StudentNotificationsPopup(schoolId: _schoolId!, studentClass: _studentClass!, studentSection: _studentSection!),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
         );
       },
-    ).then((_) => _checkUnreadNotifications());
+    ).then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('lastReadNotificationTimestamp', DateTime.now().millisecondsSinceEpoch.toString());
+      _checkUnreadNotifications();
+    });
   }
 
   Widget _buildNavItem(IconData icon, String label, int index, {bool hasNotification = false}) {
@@ -191,6 +192,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
         ),
       ),
     );
+  }
+
+  Future<void> _logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    if (mounted) {
+      Navigator.pushNamedAndRemoveUntil(context, '/school_selection', (route) => false);
+    }
   }
 
   @override
@@ -243,7 +252,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const StudentProfilePage()),
+                MaterialPageRoute(
+                  builder: (context) => StudentProfilePage(logoutAction: _logout),
+                ),
               );
             },
             child: const Padding(

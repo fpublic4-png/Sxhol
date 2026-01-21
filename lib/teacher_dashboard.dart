@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:myapp/lecture_response_page.dart';
-import 'package:myapp/login_page.dart';
+import 'package:myapp/school_selection_page.dart';
 import 'package:myapp/teacher_profile_page.dart';
 import 'package:myapp/teacher_notifications_popup.dart';
 import 'package:myapp/manage_chapters_page.dart';
@@ -17,6 +17,7 @@ import 'package:myapp/take_attendance_page.dart';
 import 'package:myapp/test_results_page.dart';
 import 'package:myapp/manage_todo_list_page.dart';
 import 'package:myapp/teacher_notify_students_page.dart';
+import 'dart:developer' as developer;
 
 class TeacherDashboard extends StatefulWidget {
   const TeacherDashboard({super.key});
@@ -29,6 +30,8 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   String? _teacherName;
   bool _isClassTeacher = false;
   int _selectedIndex = 0;
+  String? _schoolId;
+  bool _hasUnreadNotifications = false;
 
   @override
   void initState() {
@@ -39,11 +42,16 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   Future<void> _fetchTeacherData() async {
     final prefs = await SharedPreferences.getInstance();
     final userEmail = prefs.getString('userEmail');
+    final schoolId = prefs.getString('selectedSchoolId');
+    setState(() {
+      _schoolId = schoolId;
+    });
 
-    if (userEmail != null) {
+    if (userEmail != null && schoolId != null) {
       final teacherQuery = await FirebaseFirestore.instance
           .collection('teachers')
           .where('email', isEqualTo: userEmail)
+          .where('schoolId', isEqualTo: schoolId)
           .limit(1)
           .get();
 
@@ -54,26 +62,57 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
             _teacherName = teacherData['name'];
             _isClassTeacher = teacherData['isClassTeacher'] ?? false;
           });
+          _checkUnreadNotifications();
         }
       }
     }
   }
 
+  Future<void> _checkUnreadNotifications() async {
+    if (_schoolId == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final lastReadTimestamp = prefs.getString('lastReadTeacherNotificationTimestamp');
+
+      Query query = FirebaseFirestore.instance
+          .collection('notifications')
+          .where('schoolId', isEqualTo: _schoolId)
+          .where('recipient', isEqualTo: 'teachers');
+
+      if (lastReadTimestamp != null) {
+        query = query.where('timestamp', isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(int.parse(lastReadTimestamp)));
+      }
+
+      final snapshot = await query.get();
+
+      if (mounted) {
+        setState(() {
+          _hasUnreadNotifications = snapshot.docs.isNotEmpty;
+        });
+      }
+    } catch (e) {
+      developer.log('Error checking unread notifications: $e');
+    }
+  }
+
+
   Future<void> _logout() async {
     await FirebaseAuth.instance.signOut();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    await prefs.clear(); // Clears all data
     if (mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
+        MaterialPageRoute(builder: (context) => const SchoolSelectionPage()),
         (Route<dynamic> route) => false,
       );
     }
   }
 
   void _onItemTapped(int index) {
-    Navigator.pop(context); // Close the drawer
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context); // Close the drawer if open
+    }
     switch (index) {
       case 0: // Dashboard
         setState(() => _selectedIndex = 0);
@@ -136,8 +175,34 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
         title: const Text('Teacher Dashboard'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () => showDialog(context: context, builder: (context) => const TeacherNotificationsPopup()),
+            icon: Stack(
+              children: [
+                const Icon(Icons.notifications),
+                if (_hasUnreadNotifications)
+                  Positioned(
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(1),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 12,
+                        minHeight: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            onPressed: () => showDialog(
+              context: context, 
+              builder: (context) => TeacherNotificationsPopup(schoolId: _schoolId!)
+            ).then((_) async {
+                 final prefs = await SharedPreferences.getInstance();
+                 await prefs.setString('lastReadTeacherNotificationTimestamp', DateTime.now().millisecondsSinceEpoch.toString());
+                _checkUnreadNotifications();
+            }),
           ),
           GestureDetector(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const TeacherProfilePage())),

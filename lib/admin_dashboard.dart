@@ -1,14 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class AdminDashboard extends StatelessWidget {
+class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
+
+  @override
+  State<AdminDashboard> createState() => _AdminDashboardState();
+}
+
+class _AdminDashboardState extends State<AdminDashboard> {
+  String? _schoolId;
+  String? _schoolName;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchoolDetails();
+  }
+
+  Future<void> _loadSchoolDetails() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _schoolId = prefs.getString('selectedSchoolId');
+      _schoolName = prefs.getString('selectedSchoolName');
+    });
+  }
 
   Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    await prefs.remove('userEmail');
+    await prefs.remove('userRole');
+    await prefs.remove('selectedSchoolId');
+    await prefs.remove('selectedSchoolName');
+
     if (context.mounted) {
-      Navigator.pushReplacementNamed(context, '/');
+      Navigator.pushNamedAndRemoveUntil(context, '/school_selection', (route) => false);
     }
   }
 
@@ -17,7 +43,7 @@ class AdminDashboard extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F4F8),
       appBar: AppBar(
-        title: const Text('Admin Panel', style: TextStyle(color: Colors.green)),
+        title: Text(_schoolName ?? 'Admin Panel', style: const TextStyle(color: Colors.green)),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.green),
@@ -26,19 +52,17 @@ class AdminDashboard extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            const DrawerHeader(
-              decoration: BoxDecoration(color: Colors.green),
+            DrawerHeader(
+              decoration: const BoxDecoration(color: Colors.green),
               child: Text(
-                'Admin Panel',
-                style: TextStyle(color: Colors.white, fontSize: 24),
+                _schoolName ?? 'Admin Menu',
+                style: const TextStyle(color: Colors.white, fontSize: 24),
               ),
             ),
             ListTile(
               leading: const Icon(Icons.dashboard),
               title: const Text('Dashboard'),
-              onTap: () {
-                Navigator.pop(context);
-              },
+              onTap: () => Navigator.pop(context),
             ),
             ListTile(
               leading: const Icon(Icons.people),
@@ -70,6 +94,15 @@ class AdminDashboard extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 Navigator.pushNamed(context, '/notify_teachers');
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.business),
+              title: const Text('Manage Schools'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/manage_schools');
               },
             ),
             const Divider(),
@@ -135,45 +168,6 @@ class AdminDashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16.0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withAlpha(51),
-                    spreadRadius: 2,
-                    blurRadius: 5,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.analytics, color: Colors.green, size: 28),
-                      SizedBox(width: 8),
-                      Text(
-                        'Analytics Coming Soon',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF333333),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Detailed analytics on student progress, content engagement, and more will be available here soon.',
-                    style: TextStyle(color: Colors.grey, fontSize: 16),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),

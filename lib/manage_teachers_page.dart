@@ -1,9 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class ManageTeachersPage extends StatelessWidget {
+class ManageTeachersPage extends StatefulWidget {
   const ManageTeachersPage({super.key});
+
+  @override
+  State<ManageTeachersPage> createState() => _ManageTeachersPageState();
+}
+
+class _ManageTeachersPageState extends State<ManageTeachersPage> {
+  String? _schoolId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchoolId();
+  }
+
+  Future<void> _loadSchoolId() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _schoolId = prefs.getString('selectedSchoolId');
+    });
+  }
 
   void _showAddTeacherDialog({
     required BuildContext context,
@@ -12,13 +33,18 @@ class ManageTeachersPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AddTeacherDialog(teacher: teacher);
+        return AddTeacherDialog(teacher: teacher, schoolId: _schoolId!);
       },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_schoolId == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manage Teachers'),
@@ -29,6 +55,7 @@ class ManageTeachersPage extends StatelessWidget {
             child: StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance
                   .collection('teachers')
+                  .where('schoolId', isEqualTo: _schoolId)
                   .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
@@ -141,8 +168,9 @@ class ManageTeachersPage extends StatelessWidget {
 
 class AddTeacherDialog extends StatefulWidget {
   final DocumentSnapshot? teacher;
+  final String schoolId;
 
-  const AddTeacherDialog({super.key, this.teacher});
+  const AddTeacherDialog({super.key, this.teacher, required this.schoolId});
 
   @override
   State<AddTeacherDialog> createState() => _AddTeacherDialogState();
@@ -266,6 +294,7 @@ class _AddTeacherDialogState extends State<AddTeacherDialog> {
           'isClassTeacher': _isClassTeacher,
           'classTeacherClass': _isClassTeacher ? _classTeacherClass : null,
           'classTeacherSection': _isClassTeacher ? _classTeacherSection : null,
+          'schoolId': widget.schoolId,
           if (userCredential != null) 'uid': userCredential.user!.uid,
         };
 

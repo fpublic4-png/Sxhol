@@ -1,61 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class StudentNotificationsPopup extends StatefulWidget {
-  const StudentNotificationsPopup({super.key});
+  final String schoolId;
+  final String studentClass;
+  final String studentSection;
+
+  const StudentNotificationsPopup({
+    super.key,
+    required this.schoolId,
+    required this.studentClass,
+    required this.studentSection,
+  });
 
   @override
-  State<StudentNotificationsPopup> createState() => _StudentNotificationsPopupState();
+  State<StudentNotificationsPopup> createState() =>
+      _StudentNotificationsPopupState();
 }
 
 class _StudentNotificationsPopupState extends State<StudentNotificationsPopup>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  String? _studentClass;
-  String? _studentSection;
-  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _loadStudentData();
-  }
-
-  Future<void> _loadStudentData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-
-    if (userId == null) {
-      if (mounted) setState(() => _isLoading = false);
-      return;
-    }
-
-    try {
-      final studentQuery = await FirebaseFirestore.instance
-          .collection('students')
-          .where('studentId', isEqualTo: userId)
-          .limit(1)
-          .get();
-
-      if (studentQuery.docs.isNotEmpty) {
-        final studentData = studentQuery.docs.first.data();
-        if (mounted) {
-          setState(() {
-            _studentClass = studentData['class'];
-            _studentSection = studentData['section'];
-            _isLoading = false;
-          });
-        }
-      } else {
-        if (mounted) setState(() => _isLoading = false);
-      }
-    } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
-      // Optionally show an error message
-    }
   }
 
   @override
@@ -73,55 +44,62 @@ class _StudentNotificationsPopupState extends State<StudentNotificationsPopup>
         color: Colors.grey[100],
         borderRadius: BorderRadius.circular(20),
       ),
-      child: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
+      child: Column(
+        children: [
+          TabBar(
+            controller: _tabController,
+            labelColor: Colors.green,
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Colors.green,
+            tabs: const [
+              Tab(text: 'Notifications'),
+              Tab(text: 'Homework'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
               children: [
-                TabBar(
-                  controller: _tabController,
-                  labelColor: Colors.green,
-                  unselectedLabelColor: Colors.grey,
-                  indicatorColor: Colors.green,
-                  tabs: const [
-                    Tab(text: 'Notifications'),
-                    Tab(text: 'Homework'),
-                  ],
+                NotificationsList(
+                  schoolId: widget.schoolId,
+                  studentClass: widget.studentClass,
+                  studentSection: widget.studentSection,
                 ),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      NotificationsList(studentClass: _studentClass, studentSection: _studentSection),
-                      HomeworkList(studentClass: _studentClass, studentSection: _studentSection),
-                    ],
-                  ),
+                HomeworkList(
+                  schoolId: widget.schoolId,
+                  studentClass: widget.studentClass,
+                  studentSection: widget.studentSection,
                 ),
               ],
             ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class NotificationsList extends StatelessWidget {
-  final String? studentClass;
-  final String? studentSection;
-  const NotificationsList({super.key, required this.studentClass, required this.studentSection});
+  final String schoolId;
+  final String studentClass;
+  final String studentSection;
 
-  String _normalizeClass(String? className) {
-    if (className == null) return '';
-    return className.replaceAll(RegExp(r'[^0-9]'), '');
-  }
+  const NotificationsList({
+    super.key,
+    required this.schoolId,
+    required this.studentClass,
+    required this.studentSection,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (studentClass == null || studentSection == null) {
-      return const Center(child: Text("Could not load student data."));
-    }
-
-    final normalizedStudentClass = _normalizeClass(studentClass);
-
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('notifications').snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('notifications')
+          .where('schoolId', isEqualTo: schoolId)
+          .where('user', isEqualTo: 'student')
+          .orderBy('timestamp', descending: true)
+          .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Center(child: Text('Something went wrong'));
@@ -130,76 +108,50 @@ class NotificationsList extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final allNotifications = snapshot.data!.docs.where((doc) {
+        final notifications = snapshot.data!.docs.where((doc) {
           final data = doc.data() as Map<String, dynamic>;
-          final docClass = data['class'];
-          final docSection = data['section'];
+          final recipient = data['recipient'];
+          final notificationClass = data['class'];
+          final notificationSection = data['section'];
 
-          // Case 1: Global notification
-          if (docClass == null) {
+          if (recipient == 'All Students') {
             return true;
           }
 
-          final normalizedDocClass = _normalizeClass(docClass);
-
-          // Case 2: Class-based notification (must match normalized class)
-          if (normalizedDocClass.isNotEmpty && normalizedDocClass == normalizedStudentClass) {
-            // Class-wide (no specific section)
-            if (docSection == null) {
-              return true;
-            }
-            // Section-specific
-            if (docSection == studentSection) {
-              return true;
-            }
+          if (recipient == 'Selected Class' &&
+              notificationClass == studentClass &&
+              (notificationSection == null ||
+                  notificationSection == studentSection)) {
+            return true;
           }
 
           return false;
         }).toList();
 
-        allNotifications.sort((a, b) {
-          final aData = a.data() as Map<String, dynamic>;
-          final bData = b.data() as Map<String, dynamic>;
-          final aTimestamp = aData['timestamp'] as Timestamp?;
-          final bTimestamp = bData['timestamp'] as Timestamp?;
-          if (aTimestamp == null && bTimestamp == null) return 0;
-          if (aTimestamp == null) return 1;
-          if (bTimestamp == null) return -1;
-          return bTimestamp.compareTo(aTimestamp);
-        });
-
         return ListView.builder(
           padding: const EdgeInsets.all(16.0),
-          itemCount: allNotifications.length,
+          itemCount: notifications.length,
           itemBuilder: (context, index) {
-            final notification = allNotifications[index];
+            final notification = notifications[index];
             final data = notification.data() as Map<String, dynamic>;
-            final bool isRead = data['isRead'] ?? false;
 
-            return Opacity(
-              opacity: isRead ? 0.6 : 1.0,
-              child: Card(
-                margin: const EdgeInsets.symmetric(vertical: 8.0),
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: ListTile(
-                  leading: const Icon(Icons.notifications, color: Colors.green),
-                  title: Text(data['title'] ?? 'No Title',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(data['body'] ?? 'No Body'),
-                  trailing: Text(
-                    data.containsKey('timestamp') && data['timestamp'] != null
-                        ? DateFormat('MMM d').format((data['timestamp'] as Timestamp).toDate())
-                        : '',
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
-                  ),
-                  onTap: () {
-                    if (!isRead) {
-                      notification.reference.update({'isRead': true});
-                    }
-                  },
+            return Card(
+              margin: const EdgeInsets.symmetric(vertical: 8.0),
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: ListTile(
+                leading: const Icon(Icons.notifications, color: Colors.green),
+                title: Text(data['title'] ?? 'No Title',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(data['message'] ?? 'No Body'),
+                trailing: Text(
+                  data.containsKey('timestamp') && data['timestamp'] != null
+                      ? DateFormat('MMM d')
+                          .format((data['timestamp'] as Timestamp).toDate())
+                      : '',
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ),
             );
@@ -211,20 +163,26 @@ class NotificationsList extends StatelessWidget {
 }
 
 class HomeworkList extends StatelessWidget {
-  final String? studentClass;
-  final String? studentSection;
-  const HomeworkList({super.key, required this.studentClass, required this.studentSection});
+  final String schoolId;
+  final String studentClass;
+  final String studentSection;
+
+  const HomeworkList({
+    super.key,
+    required this.schoolId,
+    required this.studentClass,
+    required this.studentSection,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (studentClass == null || studentSection == null) {
-      return const Center(child: Text("Could not load student data."));
-    }
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('homework')
+          .where('schoolId', isEqualTo: schoolId)
           .where('class', isEqualTo: studentClass)
           .where('section', isEqualTo: studentSection)
+          .orderBy('dueDate', descending: true)
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -235,22 +193,6 @@ class HomeworkList extends StatelessWidget {
         }
 
         final homeworks = snapshot.data!.docs;
-        homeworks.sort((a, b) {
-          final aData = a.data() as Map<String, dynamic>;
-          final bData = b.data() as Map<String, dynamic>;
-          final aDueDateStr = aData['dueDate'] as String?;
-          final bDueDateStr = bData['dueDate'] as String?;
-          if (aDueDateStr == null && bDueDateStr == null) return 0;
-          if (aDueDateStr == null) return 1;
-          if (bDueDateStr == null) return -1;
-          try {
-            final aDueDate = DateFormat('yyyy-MM-dd').parse(aDueDateStr);
-            final bDueDate = DateFormat('yyyy-MM-dd').parse(bDueDateStr);
-            return bDueDate.compareTo(aDueDate);
-          } catch (e) {
-            return 0;
-          }
-        });
 
         return ListView.builder(
           padding: const EdgeInsets.all(16.0),
@@ -262,10 +204,10 @@ class HomeworkList extends StatelessWidget {
             String formattedDueDate = 'N/A';
             if (data.containsKey('dueDate') && data['dueDate'] != null) {
               try {
-                 final date = DateFormat('yyyy-MM-dd').parse(data['dueDate']);
-                 formattedDueDate = DateFormat('MMM d, yyyy').format(date);
+                final date = DateFormat('yyyy-MM-dd').parse(data['dueDate']);
+                formattedDueDate = DateFormat('MMM d, yyyy').format(date);
               } catch (e) {
-                  // Do nothing, keep N/A
+                // Do nothing, keep N/A
               }
             }
 
@@ -276,8 +218,7 @@ class HomeworkList extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: ListTile(
-                leading:
-                    const Icon(Icons.assignment, color: Colors.orangeAccent),
+                leading: const Icon(Icons.assignment, color: Colors.orangeAccent),
                 title: Text(data['title'] ?? 'No Title',
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Column(

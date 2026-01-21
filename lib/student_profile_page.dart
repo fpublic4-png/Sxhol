@@ -7,7 +7,8 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:developer' as developer;
 
 class StudentProfilePage extends StatefulWidget {
-  const StudentProfilePage({super.key});
+  final Future<void> Function() logoutAction;
+  const StudentProfilePage({super.key, required this.logoutAction});
 
   @override
   State<StudentProfilePage> createState() => _StudentProfilePageState();
@@ -57,13 +58,6 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         stackTrace: s,
       );
     }
-  }
-
-  Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
   }
 
   Future<void> _pickImage() async {
@@ -123,7 +117,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         ),
         actions: [
           TextButton.icon(
-            onPressed: _logout,
+            onPressed: widget.logoutAction,
             icon: const Icon(Icons.logout, color: Colors.green),
             label: const Text('Logout', style: TextStyle(color: Colors.green)),
           ),

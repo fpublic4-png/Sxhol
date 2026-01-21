@@ -5,14 +5,16 @@ import 'package:myapp/admin_dashboard.dart';
 import 'package:myapp/admin_login_page.dart';
 import 'package:myapp/admin_manage_students_page.dart';
 import 'package:myapp/ai_doubt_screen.dart';
-import 'package:myapp/auth_wrapper.dart';
 import 'package:myapp/firebase_options.dart';
 import 'package:myapp/login_page.dart';
 import 'package:myapp/manage_admins_page.dart';
+import 'package:myapp/manage_schools_page.dart';
 import 'package:myapp/manage_students_page.dart';
 import 'package:myapp/manage_teachers_page.dart';
 import 'package:myapp/notify_students_page.dart';
 import 'package:myapp/notify_teachers_page.dart';
+import 'package:myapp/school_selection_page.dart';
+import 'package:myapp/splash_screen.dart';
 import 'package:myapp/student_dashboard.dart';
 import 'package:myapp/student_login_page.dart';
 import 'package:myapp/teacher_dashboard.dart';
@@ -54,51 +56,53 @@ class _MyAppState extends State<MyApp> {
         primarySwatch: Colors.green,
         visualDensity: VisualDensity.adaptivePlatformDensity,
       ),
-      home: PopScope(
-        canPop: false,
-        onPopInvoked: (didPop) {
-          if (didPop) {
-            return;
-          }
-
-          final navigator = _navigatorKey.currentState;
-          if (navigator == null) {
-            return;
-          }
-          
-          // Get the current route to check if it's a dashboard
-          String? currentRouteName;
-          navigator.popUntil((route) {
-            currentRouteName = route.settings.name;
-            return true; // This prevents popUntil from actually popping any routes
-          });
-
-          final isDashboard = ['/student_dashboard', '/teacher_dashboard', '/admin_dashboard'].contains(currentRouteName);
-
-          // If we are on a dashboard, or if we can't pop any further (we're at the root)
-          if (isDashboard || !navigator.canPop()) {
-            final now = DateTime.now();
-            if (_lastPressed == null ||
-                now.difference(_lastPressed!) > const Duration(seconds: 2)) {
-              _lastPressed = now;
-              ScaffoldMessenger.of(navigator.context).showSnackBar(
-                const SnackBar(
-                  content: Text('Press back again to exit'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            } else {
-              // If pressed again within 2 seconds, exit the app.
-              SystemNavigator.pop();
-            }
-          } else {
-            // If it's not a dashboard and we can pop, then just perform the pop.
-            navigator.pop();
-          }
-        },
-        child: const AuthWrapper(),
-      ),
+      initialRoute: '/',
       routes: {
+        '/': (p0) => PopScope(
+          canPop: false,
+          onPopInvoked: (didPop) {
+            if (didPop) {
+              return;
+            }
+
+            final navigator = _navigatorKey.currentState;
+            if (navigator == null) {
+              return;
+            }
+
+            String? currentRouteName;
+            navigator.popUntil((route) {
+              currentRouteName = route.settings.name;
+              return true;
+            });
+
+            final isDashboard = [
+              '/student_dashboard',
+              '/teacher_dashboard',
+              '/admin_dashboard'
+            ].contains(currentRouteName);
+
+            if (isDashboard || !navigator.canPop()) {
+              final now = DateTime.now();
+              if (_lastPressed == null ||
+                  now.difference(_lastPressed!) > const Duration(seconds: 2)) {
+                _lastPressed = now;
+                ScaffoldMessenger.of(navigator.context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Press back again to exit'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              } else {
+                SystemNavigator.pop();
+              }
+            } else {
+              navigator.pop();
+            }
+          },
+          child: const SplashScreen(),
+        ),
+        '/school_selection': (context) => const SchoolSelectionPage(),
         '/login': (context) => const LoginPage(),
         '/student_login': (context) => const StudentLoginPage(),
         '/student_dashboard': (context) => const StudentDashboard(),
@@ -113,6 +117,7 @@ class _MyAppState extends State<MyApp> {
         '/manage_admins': (context) => const ManageAdminsPage(),
         '/notify_students': (context) => const NotifyStudentsPage(),
         '/notify_teachers': (context) => const NotifyTeachersPage(),
+        '/manage_schools': (context) => const ManageSchoolsPage(),
       },
       debugShowCheckedModeBanner: false,
     );

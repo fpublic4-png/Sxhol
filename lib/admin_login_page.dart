@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:developer' as developer;
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
@@ -27,6 +28,15 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     });
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final schoolId = prefs.getString('selectedSchoolId');
+
+      if (schoolId == null) {
+        _showErrorDialog('No school selected. Please restart the app and select a school.');
+        setState(() => _isLoading = false);
+        return;
+      }
+
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
@@ -36,7 +46,23 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
       );
 
       if (credential.user != null) {
-        final prefs = await SharedPreferences.getInstance();
+        // Additionally, verify that the admin belongs to the selected school.
+        final adminQuery = await FirebaseFirestore.instance
+          .collection('admins') 
+          .where('email', isEqualTo: email)
+          .where('schoolId', isEqualTo: schoolId)
+          .limit(1)
+          .get();
+
+        if (adminQuery.docs.isEmpty) {
+          _showErrorDialog('This admin account is not associated with the selected school.');
+          setState(() => _isLoading = false);
+          // Also, sign the user out as they aren't authorized for this school
+          await FirebaseAuth.instance.signOut();
+          return;
+        }
+
+
         await prefs.setString('userRole', 'admin');
         await prefs.setString('userEmail', email);
 

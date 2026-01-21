@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 
-class TeacherNotificationsPopup extends StatefulWidget {
-  const TeacherNotificationsPopup({super.key});
+class TeacherNotificationsPopup extends StatelessWidget {
+  final String schoolId;
 
-  @override
-  State<TeacherNotificationsPopup> createState() =>
-      _TeacherNotificationsPopupState();
-}
+  const TeacherNotificationsPopup({super.key, required this.schoolId});
 
-class _TeacherNotificationsPopupState extends State<TeacherNotificationsPopup> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Notifications'),
+      title: const Text('Notifications for Teachers'),
       content: SizedBox(
         width: double.maxFinite,
         child: StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
               .collection('notifications')
+              .where('schoolId', isEqualTo: schoolId)
               .where('recipient', isEqualTo: 'teachers')
+              .orderBy('timestamp', descending: true)
               .snapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
@@ -31,17 +30,35 @@ class _TeacherNotificationsPopupState extends State<TeacherNotificationsPopup> {
             }
 
             if (snapshot.data!.docs.isEmpty) {
-              return const Center(child: Text('No notifications'));
+              return const Center(child: Text('No notifications found for your school.'));
             }
 
-            return ListView(
-              children: snapshot.data!.docs.map((doc) {
+            return ListView.builder(
+              itemCount: snapshot.data!.docs.length,
+              itemBuilder: (context, index) {
+                final doc = snapshot.data!.docs[index];
                 final data = doc.data() as Map<String, dynamic>;
-                return ListTile(
-                  title: Text(data['title'] ?? ''),
-                  subtitle: Text(data['message'] ?? ''),
+
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 8.0),
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  child: ListTile(
+                    leading: const Icon(Icons.campaign, color: Colors.blueAccent),
+                    title: Text(
+                      data['title'] ?? 'No Title',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(data['message'] ?? 'No Message'),
+                    trailing: Text(
+                      data.containsKey('timestamp') && data['timestamp'] != null
+                          ? DateFormat('MMM d, hh:mm a').format((data['timestamp'] as Timestamp).toDate())
+                          : '',
+                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ),
                 );
-              }).toList(),
+              },
             );
           },
         ),
@@ -49,7 +66,7 @@ class _TeacherNotificationsPopupState extends State<TeacherNotificationsPopup> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: const Text('Close', style: TextStyle(color: Colors.green)),
         ),
       ],
     );

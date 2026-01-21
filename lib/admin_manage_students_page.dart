@@ -2,18 +2,48 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class AdminManageStudentsPage extends StatelessWidget {
+class AdminManageStudentsPage extends StatefulWidget {
   const AdminManageStudentsPage({super.key});
 
   @override
+  State<AdminManageStudentsPage> createState() => _AdminManageStudentsPageState();
+}
+
+class _AdminManageStudentsPageState extends State<AdminManageStudentsPage> {
+  String? _schoolId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchoolId();
+  }
+
+  Future<void> _loadSchoolId() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _schoolId = prefs.getString('selectedSchoolId');
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_schoolId == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manage Students'),
       ),
       body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('students').snapshots(), // Removed orderBy for now
+        stream: FirebaseFirestore.instance
+            .collection('students')
+            .where('schoolId', isEqualTo: _schoolId)
+            .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
@@ -27,7 +57,7 @@ class AdminManageStudentsPage extends StatelessWidget {
           if (students.isEmpty) {
             return const Center(
               child: Text(
-                'No students found.',
+                'No students found for this school.',
                 style: TextStyle(fontSize: 18, color: Colors.grey),
               ),
             );
@@ -38,7 +68,7 @@ class AdminManageStudentsPage extends StatelessWidget {
             itemBuilder: (context, index) {
               final student = students[index];
               final data = student.data() as Map<String, dynamic>;
-              final studentName = data['name'] ?? 'N/A'; // Corrected field name
+              final studentName = data['name'] ?? 'N/A';
               final studentId = data['studentId'] ?? 'N/A';
               final className = data['class'] ?? 'N/A';
               final section = data['section'] ?? 'N/A';
@@ -65,7 +95,7 @@ class AdminManageStudentsPage extends StatelessWidget {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.edit, color: Colors.green),
-                        onPressed: () => _showAddStudentDialog(context: context, student: student),
+                        onPressed: () => _showAddStudentDialog(context: context, student: student, schoolId: _schoolId!),
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete, color: Colors.red),
@@ -80,7 +110,7 @@ class AdminManageStudentsPage extends StatelessWidget {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddStudentDialog(context: context),
+        onPressed: () => _showAddStudentDialog(context: context, schoolId: _schoolId!),
         icon: const Icon(Icons.add),
         label: const Text('Add Student'),
         backgroundColor: Colors.green,
@@ -89,16 +119,14 @@ class AdminManageStudentsPage extends StatelessWidget {
   }
 
   void _deleteStudent(BuildContext context, String docId) {
-    // This only deletes the Firestore record. 
-    // For a complete solution, you'd use a Cloud Function to delete the associated Firebase Auth user.
     FirebaseFirestore.instance.collection('students').doc(docId).delete();
   }
 
-  void _showAddStudentDialog({required BuildContext context, DocumentSnapshot? student}) {
+  void _showAddStudentDialog({required BuildContext context, DocumentSnapshot? student, required String schoolId}) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AddStudentDialog(student: student);
+        return AddStudentDialog(student: student, schoolId: schoolId);
       },
     );
   }
@@ -106,8 +134,9 @@ class AdminManageStudentsPage extends StatelessWidget {
 
 class AddStudentDialog extends StatefulWidget {
   final DocumentSnapshot? student;
+  final String schoolId;
 
-  const AddStudentDialog({super.key, this.student});
+  const AddStudentDialog({super.key, this.student, required this.schoolId});
 
   @override
   State<AddStudentDialog> createState() => _AddStudentDialogState();
@@ -116,7 +145,7 @@ class AddStudentDialog extends StatefulWidget {
 class _AddStudentDialogState extends State<AddStudentDialog> {
   final _formKey = GlobalKey<FormState>();
   final _studentIdController = TextEditingController();
-  final _nameController = TextEditingController(); // Corrected controller name
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _fatherNameController = TextEditingController();
@@ -139,7 +168,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
     if (widget.student != null) {
       final data = widget.student!.data() as Map<String, dynamic>;
       _studentIdController.text = data['studentId'] ?? '';
-      _nameController.text = data['name'] ?? ''; // Corrected field name
+      _nameController.text = data['name'] ?? '';
       _emailController.text = data['email'] ?? '';
       _fatherNameController.text = data['fatherName'] ?? '';
       _motherNameController.text = data['motherName'] ?? '';
@@ -158,7 +187,6 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
       try {
         UserCredential? userCredential;
 
-        // If we are creating a new student, create a Firebase Auth user first
         if (widget.student == null) {
           userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
             email: _emailController.text.trim(),
@@ -168,7 +196,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
 
         final studentData = {
           'studentId': _studentIdController.text,
-          'name': _nameController.text, // Corrected field name
+          'name': _nameController.text,
           'email': _emailController.text.trim(),
           'fatherName': _fatherNameController.text,
           'motherName': _motherNameController.text,
@@ -177,15 +205,13 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
           'class': _selectedClass,
           'section': _selectedSection,
           'house': _selectedHouse,
-          // Use the new UID when creating, otherwise keep the existing one
           'uid': widget.student == null ? userCredential!.user!.uid : (widget.student!.data() as Map<String, dynamic>)['uid'],
+          'schoolId': widget.schoolId,
         };
 
         if (widget.student == null) {
-          // Create new student document in Firestore using the auth UID as the document ID
           await FirebaseFirestore.instance.collection('students').doc(userCredential!.user!.uid).set(studentData);
         } else {
-          // Update existing student document
           await FirebaseFirestore.instance.collection('students').doc(widget.student!.id).update(studentData);
         }
 
@@ -211,7 +237,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextFormField(controller: _studentIdController, decoration: const InputDecoration(labelText: 'Student ID'), validator: (v) => v!.isEmpty ? 'Enter a student ID' : null),
-              TextFormField(controller: _nameController, decoration: const InputDecoration(labelText: 'Student Name'), validator: (v) => v!.isEmpty ? 'Enter a name' : null), // Corrected controller
+              TextFormField(controller: _nameController, decoration: const InputDecoration(labelText: 'Student Name'), validator: (v) => v!.isEmpty ? 'Enter a name' : null),
               TextFormField(controller: _emailController, decoration: const InputDecoration(labelText: 'Email'), validator: (v) => v!.isEmpty || !v.contains('@') ? 'Enter a valid email' : null),
               if (widget.student == null) TextFormField(controller: _passwordController, decoration: const InputDecoration(labelText: 'Password'), obscureText: true, validator: (v) => v!.isEmpty ? 'Enter a password' : null),
               TextFormField(controller: _fatherNameController, decoration: const InputDecoration(labelText: 'Father\'s Name')),

@@ -47,18 +47,28 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
     });
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final schoolId = prefs.getString('selectedSchoolId');
+
+      if (schoolId == null) {
+        _showErrorDialog('No school selected. Please restart the app and select a school.');
+        setState(() => _isLoading = false);
+        return;
+      }
+
       final teacherId = _teacherIdController.text.trim();
       final password = _passwordController.text;
 
       // 1. Fetch teacher data from Firestore to get the email
       final teacherQuery = await FirebaseFirestore.instance
           .collection('teachers')
+          .where('schoolId', isEqualTo: schoolId)
           .where('teacherId', isEqualTo: teacherId)
           .limit(1)
           .get();
 
       if (teacherQuery.docs.isEmpty) {
-        _showErrorDialog('Invalid Teacher ID or password.');
+        _showErrorDialog('Invalid Teacher ID or password for this school.');
         setState(() => _isLoading = false);
         return;
       }
@@ -80,7 +90,6 @@ class _TeacherLoginPageState extends State<TeacherLoginPage> {
 
       if (credential.user != null) {
         // On successful authentication, save session and navigate
-        final prefs = await SharedPreferences.getInstance();
         await prefs.setString('userRole', 'teacher');
         await prefs.setString('userId', teacherId);
         await prefs.setString('userEmail', email);

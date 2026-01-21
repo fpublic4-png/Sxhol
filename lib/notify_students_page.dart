@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class NotifyStudentsPage extends StatefulWidget {
   const NotifyStudentsPage({super.key});
@@ -16,6 +17,7 @@ class _NotifyStudentsPageState extends State<NotifyStudentsPage> {
   String _selectedRecipient = 'All Students';
   String? _selectedClass;
   String? _selectedSection;
+  String? _schoolId;
 
   final List<String> _classes = [
     'Nursery',
@@ -37,8 +39,27 @@ class _NotifyStudentsPageState extends State<NotifyStudentsPage> {
 
   final List<String> _sections = ['A', 'B', 'C', 'D', 'E'];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadSchoolId();
+  }
+
+  Future<void> _loadSchoolId() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _schoolId = prefs.getString('selectedSchoolId');
+    });
+  }
+
   Future<void> _sendNotification() async {
     if (_formKey.currentState!.validate()) {
+      if (_schoolId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('School ID not found. Please restart the app.')),
+        );
+        return;
+      }
       try {
         await FirebaseFirestore.instance.collection('notifications').add({
           'title': _titleController.text,
@@ -47,6 +68,8 @@ class _NotifyStudentsPageState extends State<NotifyStudentsPage> {
           'class': _selectedClass,
           'section': _selectedSection,
           'timestamp': FieldValue.serverTimestamp(),
+          'schoolId': _schoolId,
+          'user':'student'
         });
 
         _titleController.clear();
