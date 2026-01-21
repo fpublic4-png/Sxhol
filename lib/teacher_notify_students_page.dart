@@ -189,7 +189,7 @@ class _TeacherNotifyStudentsPageState extends State<TeacherNotifyStudentsPage> {
                           children: [
                             Expanded(
                               child: DropdownButtonFormField<String>(
-                                value: _selectedClass,
+                                initialValue: _selectedClass,
                                 decoration: _inputDecoration('Select Class', Icons.class_),
                                 items: _teacherClasses.map((String value) => DropdownMenuItem<String>(value: value, child: Text(value))).toList(),
                                 onChanged: (newValue) => setState(() => _selectedClass = newValue),
@@ -199,7 +199,7 @@ class _TeacherNotifyStudentsPageState extends State<TeacherNotifyStudentsPage> {
                             const SizedBox(width: 16),
                             Expanded(
                               child: DropdownButtonFormField<String>(
-                                value: _selectedSection,
+                                initialValue: _selectedSection,
                                 decoration: _inputDecoration('Select Section', Icons.people_outline),
                                 items: _teacherSections.map((String value) => DropdownMenuItem<String>(value: value, child: Text(value))).toList(),
                                 onChanged: (newValue) => setState(() => _selectedSection = newValue),

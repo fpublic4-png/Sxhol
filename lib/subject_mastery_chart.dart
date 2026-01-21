@@ -15,7 +15,7 @@ class SubjectMasteryChart extends StatefulWidget {
 class _SubjectMasteryChartState extends State<SubjectMasteryChart> {
   bool _isLoading = true;
   List<String> _subjects = [];
-  List<double> _masteryData = [];
+  final List<double> _masteryData = [];
 
   @override
   void initState() {
