@@ -18,6 +18,7 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
   String? _selectedClassSection;
   String? _selectedSubject;
   String? _teacherId;
+  String? _schoolId;
 
   final List<String> _years = [];
   List<String> _classSections = [];
@@ -68,6 +69,7 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
         final teacherDoc = teacherQuery.docs.first;
         final teacherData = teacherDoc.data();
         _teacherId = teacherDoc.id;
+        _schoolId = teacherData['schoolId'];
 
         final List<String> classSections = [];
         if (teacherData['classes_taught'] is Map) {
@@ -133,6 +135,7 @@ class _ManagePyqsPageState extends State<ManagePyqsPage> {
           'subject': _selectedSubject,
           'googleDriveLink': _driveLinkController.text.trim(),
           'teacherId': _teacherId,
+          'schoolId': _schoolId, // Add school ID to the PYQ
           'createdAt': Timestamp.now(),
         });
 

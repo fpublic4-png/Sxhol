@@ -19,6 +19,7 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
   String? _selectedClassSection;
   DateTime? _selectedDueDate;
   String? _teacherId;
+  String? _schoolId;
 
   List<String> _classSections = [];
   bool _isLoading = true;
@@ -59,6 +60,7 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
         final teacherDoc = teacherQuery.docs.first;
         final teacherData = teacherDoc.data();
         _teacherId = teacherDoc.id;
+        _schoolId = teacherData['schoolId'];
 
         final List<String> classSections = [];
         if (teacherData['classes_taught'] is Map) {
@@ -135,6 +137,7 @@ class _SendHomeworkPageState extends State<SendHomeworkPage> {
           'section': section,
           'dueDate': _dueDateController.text,
           'teacherId': _teacherId,
+          'schoolId': _schoolId, // Add school ID to the homework
           'createdAt': Timestamp.now(),
         });
 

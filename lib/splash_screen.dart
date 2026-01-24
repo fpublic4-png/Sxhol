@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -21,9 +22,26 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    // ALWAYS navigate to the SchoolSelectionPage after the splash screen.
-    // This ensures the user starts at the school selection process every time.
-    Navigator.pushReplacementNamed(context, '/school_selection');
+    final prefs = await SharedPreferences.getInstance();
+    final userRole = prefs.getString('userRole');
+
+    if (userRole != null) {
+      switch (userRole) {
+        case 'student':
+          Navigator.pushReplacementNamed(context, '/student_dashboard');
+          break;
+        case 'teacher':
+          Navigator.pushReplacementNamed(context, '/teacher_dashboard');
+          break;
+        case 'admin':
+          Navigator.pushReplacementNamed(context, '/admin_dashboard');
+          break;
+        default:
+          Navigator.pushReplacementNamed(context, '/school_selection');
+      }
+    } else {
+      Navigator.pushReplacementNamed(context, '/school_selection');
+    }
   }
 
   @override
