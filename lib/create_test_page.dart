@@ -36,6 +36,7 @@ class CreateTestPageState extends State<CreateTestPage> {
   String? _selectedTestType;
   DateTime? _selectedTestDate;
   String? _teacherId;
+  String? _schoolId;
 
   // Lists for dynamic dropdowns and question forms
   List<String> _subjects = [];
@@ -77,6 +78,7 @@ class CreateTestPageState extends State<CreateTestPage> {
       final teacherDoc = teacherQuery.docs.first;
       _teacherId = teacherDoc.id;
       final teacherData = teacherDoc.data();
+      _schoolId = teacherData['schoolId'];
 
       final List<String> subjects = teacherData['subjects'] != null
           ? List<String>.from(teacherData['subjects'])
@@ -171,6 +173,7 @@ class CreateTestPageState extends State<CreateTestPage> {
         'totalMarks': int.tryParse(_totalMarksController.text) ?? 0,
         'questions': questions,
         'teacherId': _teacherId,
+        'schoolId': _schoolId, // Add school ID to the test
         'createdAt': FieldValue.serverTimestamp(),
       });
 

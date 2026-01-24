@@ -16,6 +16,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
   String? _selectedClass;
   String? _selectedSubject;
   String? _teacherId;
+  String? _schoolId;
 
   List<String> _classes = [];
   List<String> _subjects = [];
@@ -53,6 +54,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
           final teacherDoc = teacherQuery.docs.first;
           _teacherId = teacherDoc.id;
           final teacherData = teacherDoc.data();
+          _schoolId = teacherData['schoolId'];
 
           final List<String> loadedClasses = [];
           if (teacherData['classes_taught'] is Map) {
@@ -113,6 +115,7 @@ class _ManageChaptersPageState extends State<ManageChaptersPage> {
           'section': section,
           'subject': _selectedSubject?.toLowerCase().trim(),
           'teacherId': _teacherId,
+          'schoolId': _schoolId, // Add school ID to the chapter
           'createdAt': FieldValue.serverTimestamp(),
           'order': order,
         });
