@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import 'dart:developer' as developer;
 import 'task_completion_details_page.dart';
+import 'teacher_login_page.dart'; // Import the teacher login page
 
 class ManageTodoListPage extends StatefulWidget {
   const ManageTodoListPage({super.key});
@@ -51,11 +52,15 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
   Future<void> _fetchTeacherAndSubjectData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final teacherId = prefs.getString('teacherId');
+      final teacherId = prefs.getString('userId'); // Correctly use 'userId'
 
       if (teacherId == null) {
         if (mounted) {
-          setState(() => _errorMessage = 'Session expired. Please log in again.');
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => const TeacherLoginPage(),
+            ),
+          );
         }
         return;
       }
@@ -302,7 +307,7 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
-                      initialValue: _selectedSubject,
+                      value: _selectedSubject,
                       items: _subjects.map((subject) {
                         return DropdownMenuItem(
                             value: subject, child: Text(subject));

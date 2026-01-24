@@ -14,6 +14,7 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
   bool _isClassTeacher = false;
   String? _classTeacherClass;
   String? _classTeacherSection;
+  String? _schoolId;
   bool _isLoading = true;
 
   @override
@@ -35,7 +36,8 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
             .get();
 
         if (teacherQuery.docs.isNotEmpty) {
-          final teacherData = teacherQuery.docs.first.data();
+          final teacherDoc = teacherQuery.docs.first;
+          final teacherData = teacherDoc.data();
 
           final rawSection = teacherData['classTeacherSection'] as String?;
           String? normalizedSection;
@@ -48,6 +50,7 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
               _isClassTeacher = teacherData['isClassTeacher'] ?? false;
               _classTeacherClass = teacherData['classTeacherClass'];
               _classTeacherSection = normalizedSection;
+              _schoolId = teacherData['schoolId'];
               _isLoading = false;
             });
           }
@@ -157,7 +160,7 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AddStudentDialog(student: student, classTeacherClass: _classTeacherClass, classTeacherSection: _classTeacherSection);
+        return AddStudentDialog(student: student, classTeacherClass: _classTeacherClass, classTeacherSection: _classTeacherSection, schoolId: _schoolId,);
       },
     );
   }
@@ -167,8 +170,9 @@ class AddStudentDialog extends StatefulWidget {
   final DocumentSnapshot? student;
   final String? classTeacherClass;
   final String? classTeacherSection;
+  final String? schoolId;
 
-  const AddStudentDialog({super.key, this.student, this.classTeacherClass, this.classTeacherSection});
+  const AddStudentDialog({super.key, this.student, this.classTeacherClass, this.classTeacherSection, this.schoolId});
 
   @override
   State<AddStudentDialog> createState() => _AddStudentDialogState();
@@ -243,6 +247,7 @@ class _AddStudentDialogState extends State<AddStudentDialog> {
           'class': _selectedClass,
           'section': finalSection,
           'house': _selectedHouse,
+          'schoolId': widget.schoolId,
           if (userCredential != null) 'uid': userCredential.user!.uid,
         };
 

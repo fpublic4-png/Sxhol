@@ -14,6 +14,7 @@ class _ManageSubjectsPageState extends State<ManageSubjectsPage> {
   bool _isLoading = true;
   bool _isSaving = false;
   String? _classAndSection;
+  String? _schoolId;
 
   final _compulsorySubjectsController = TextEditingController();
   final List<TextEditingController> _selectiveGroupControllers = [];
@@ -62,7 +63,10 @@ class _ManageSubjectsPageState extends State<ManageSubjectsPage> {
         return;
       }
 
-      final teacherData = teacherQuery.docs.first.data();
+      final teacherDoc = teacherQuery.docs.first;
+      final teacherData = teacherDoc.data();
+      _schoolId = teacherData['schoolId'];
+
       if (teacherData['isClassTeacher'] == true &&
           teacherData['classTeacherClass'] != null &&
           teacherData['classTeacherSection'] != null) {
@@ -159,6 +163,7 @@ class _ManageSubjectsPageState extends State<ManageSubjectsPage> {
           .set({
             'compulsorySubjects': compulsorySubjects,
             'selectiveSubjectGroups': selectiveSubjectGroups,
+            'schoolId': _schoolId, // Add school ID to the subject configuration
             'lastUpdated': FieldValue.serverTimestamp(),
           });
 

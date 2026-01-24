@@ -12,6 +12,7 @@ class TakeAttendancePage extends StatefulWidget {
 
 class _TakeAttendancePageState extends State<TakeAttendancePage> {
   String? _teacherId;
+  String? _schoolId;
   String? _class;
   String? _section;
   List<DocumentSnapshot> _students = [];
@@ -54,6 +55,7 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
       if (teacherData['isClassTeacher'] == true) {
         setState(() {
           _teacherId = teacherDoc.id;
+          _schoolId = teacherData['schoolId'];
           _class = teacherData['classTeacherClass'];
           _section = teacherData['classTeacherSection'];
         });
@@ -124,6 +126,7 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
           'section': _section,
           'studentId': studentId,
           'teacherId': _teacherId,
+          'schoolId': _schoolId,
           'status': status,
         });
       }
