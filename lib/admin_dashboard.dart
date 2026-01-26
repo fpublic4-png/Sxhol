@@ -142,10 +142,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   ),
                 ],
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  const Row(
                     children: [
                       Icon(Icons.shield, color: Colors.white, size: 28),
                       SizedBox(width: 8),
@@ -159,10 +159,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ),
                     ],
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
-                    'This is the central control panel for SaiLearn. From here, you can manage students, teachers, content, and view application analytics.',
-                    style: TextStyle(color: Colors.white, fontSize: 16),
+                    'This is the central control panel for ${_schoolName ?? 'the school'}. From here, you can manage students, teachers, content, and view application analytics.',
+                    style: const TextStyle(color: Colors.white, fontSize: 16),
                   ),
                 ],
               ),

@@ -27,6 +27,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
   String? _studentClass;
   String? _studentSection;
   String? _schoolId;
+  String? _schoolName;
   bool _hasUnreadNotifications = false;
   bool _hasUnreadTests = false;
 
@@ -42,6 +43,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       final schoolId = prefs.getString('selectedSchoolId');
+      final schoolName = prefs.getString('selectedSchoolName');
       if (userId == null) {
         developer.log('User ID not found in SharedPreferences', name: 'myapp.student_dashboard', level: 1000);
         return;
@@ -64,6 +66,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
             _studentClass = studentData['class'];
             _studentSection = studentData['section'];
             _schoolId = schoolId;
+            _schoolName = schoolName;
           });
           _checkUnreadNotifications();
           _checkUnreadTests();
@@ -205,7 +208,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
   @override
   Widget build(BuildContext context) {
     final List<Widget> widgetOptions = <Widget>[
-      HomeTab(studentName: _studentName, studentId: _studentDocumentId),
+      HomeTab(studentName: _studentName, studentId: _studentDocumentId, schoolName: _schoolName),
       const StudyMaterialPage(),
       const TestsPage(),
       const StudentPyqsPage(),
@@ -214,7 +217,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text('SaiLearn', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(_schoolName ?? 'SaiLearn', style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
         actions: [
           InkWell(
             onTap: _showTodoListPopup,
@@ -284,11 +287,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
 class HomeTab extends StatelessWidget {
   final String? studentName;
   final String? studentId;
+  final String? schoolName;
 
   const HomeTab({
     super.key,
     this.studentName,
     this.studentId,
+    this.schoolName,
   });
 
   @override
@@ -300,6 +305,16 @@ class HomeTab extends StatelessWidget {
         children: [
           Text('Welcome back,', style: Theme.of(context).textTheme.headlineSmall),
           Text('${studentName ?? 'Ansh'}!', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.green)),
+          if (schoolName != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              schoolName!,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.grey[600],
+                  ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
           const SizedBox(height: 24),
           if (studentId != null)
             AttendanceReportCard(studentId: studentId!)

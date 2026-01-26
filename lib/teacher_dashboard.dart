@@ -28,6 +28,7 @@ class TeacherDashboard extends StatefulWidget {
 
 class _TeacherDashboardState extends State<TeacherDashboard> {
   String? _teacherName;
+  String? _schoolName;
   bool _isClassTeacher = false;
   int _selectedIndex = 0;
   String? _schoolId;
@@ -43,8 +44,10 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     final prefs = await SharedPreferences.getInstance();
     final userEmail = prefs.getString('userEmail');
     final schoolId = prefs.getString('selectedSchoolId');
+    final schoolName = prefs.getString('selectedSchoolName');
     setState(() {
       _schoolId = schoolId;
+      _schoolName = schoolName;
     });
 
     if (userEmail != null && schoolId != null) {
@@ -172,7 +175,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Teacher Dashboard'),
+        title: Text(_schoolName ?? 'Teacher Dashboard'),
         actions: [
           IconButton(
             icon: Stack(
@@ -279,7 +282,22 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
         children: [
           DrawerHeader(
             decoration: const BoxDecoration(color: Colors.green),
-            child: Text('Welcome, ${_teacherName ?? ''}', style: const TextStyle(color: Colors.white, fontSize: 24)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _schoolName ?? 'School Name',
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Welcome, ${_teacherName ?? ''}',
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ],
+            ),
           ),
           _buildDrawerItem(Icons.dashboard, 'Dashboard', 0),
           const Divider(),
