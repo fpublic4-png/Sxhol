@@ -208,7 +208,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
   @override
   Widget build(BuildContext context) {
     final List<Widget> widgetOptions = <Widget>[
-      HomeTab(studentName: _studentName, studentId: _studentDocumentId, schoolName: _schoolName),
+      HomeTab(studentName: _studentName, studentId: _studentDocumentId, schoolName: _schoolName, schoolId: _schoolId),
       const StudyMaterialPage(),
       const TestsPage(),
       const StudentPyqsPage(),
@@ -288,12 +288,14 @@ class HomeTab extends StatelessWidget {
   final String? studentName;
   final String? studentId;
   final String? schoolName;
+  final String? schoolId;
 
   const HomeTab({
     super.key,
     this.studentName,
     this.studentId,
     this.schoolName,
+    this.schoolId,
   });
 
   @override
@@ -317,7 +319,7 @@ class HomeTab extends StatelessWidget {
           ],
           const SizedBox(height: 24),
           if (studentId != null)
-            AttendanceReportCard(studentId: studentId!)
+            AttendanceReportCard(studentId: studentId!, schoolId: schoolId)
           else
             const Card(child: ListTile(title: Text('Loading attendance...'))),
           const SizedBox(height: 16),

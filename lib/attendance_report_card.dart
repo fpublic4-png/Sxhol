@@ -5,7 +5,8 @@ import 'dart:developer' as developer;
 
 class AttendanceReportCard extends StatefulWidget {
   final String studentId;
-  const AttendanceReportCard({super.key, required this.studentId});
+  final String? schoolId;
+  const AttendanceReportCard({super.key, required this.studentId, this.schoolId});
 
   @override
   _AttendanceReportCardState createState() => _AttendanceReportCardState();
@@ -35,15 +36,19 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
 
   Future<void> _fetchAttendanceData() async {
     developer.log(
-      'Fetching attendance data for studentId: ${widget.studentId}',
+      'Fetching attendance data for studentId: ${widget.studentId} and schoolId: ${widget.schoolId}',
       name: 'myapp.attendance_card',
     );
     if (widget.studentId.isNotEmpty) {
       try {
-        final attendanceQuery = await FirebaseFirestore.instance
-            .collection('attendance')
-            .where('studentId', isEqualTo: widget.studentId)
-            .get();
+        Query query = FirebaseFirestore.instance.collection('attendance');
+        query = query.where('studentId', isEqualTo: widget.studentId);
+        
+        if (widget.schoolId != null && widget.schoolId!.isNotEmpty) {
+          query = query.where('schoolId', isEqualTo: widget.schoolId);
+        }
+
+        final attendanceQuery = await query.get();
 
         developer.log(
           'Found ${attendanceQuery.docs.length} attendance records.',
