@@ -29,6 +29,7 @@ class TeacherDashboard extends StatefulWidget {
 class _TeacherDashboardState extends State<TeacherDashboard> {
   String? _teacherName;
   String? _schoolName;
+  String? _teacherId;
   bool _isClassTeacher = false;
   int _selectedIndex = 0;
   String? _schoolId;
@@ -59,9 +60,16 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
           .get();
 
       if (teacherQuery.docs.isNotEmpty) {
-        final teacherData = teacherQuery.docs.first.data();
+        final teacherDoc = teacherQuery.docs.first;
+        final teacherData = teacherDoc.data();
+        final teacherId = teacherData['teacherId'] as String?;
+        if (teacherId != null) {
+          await prefs.setString('teacherId', teacherId);
+        }
+
         if (mounted) {
           setState(() {
+            _teacherId = teacherId;
             _teacherName = teacherData['name'];
             _isClassTeacher = teacherData['isClassTeacher'] ?? false;
           });
