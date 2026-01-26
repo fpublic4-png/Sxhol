@@ -55,7 +55,7 @@ class _SplashScreenState extends State<SplashScreen> {
             Icon(Icons.school, color: Colors.white, size: 100),
             SizedBox(height: 20),
             Text(
-              'SaiLearn',
+              'Sxhol',
               style: TextStyle(
                 fontSize: 40,
                 fontWeight: FontWeight.bold,

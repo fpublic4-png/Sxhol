@@ -1,9 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/student_login_page.dart';
 import 'package:myapp/staff_selection_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  String? _schoolName;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchoolName();
+  }
+
+  Future<void> _loadSchoolName() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _schoolName = prefs.getString('selectedSchoolName');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -14,13 +35,16 @@ class LoginPage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Welcome to SaiLearn',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF4CAF50), // Dark Green
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _schoolName ?? 'Sxhol',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF4CAF50), // Dark Green
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

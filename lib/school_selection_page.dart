@@ -296,7 +296,7 @@ class _SchoolSelectionPageState extends State<SchoolSelectionPage> {
           const Icon(Icons.school, color: Colors.white, size: 60),
           const SizedBox(height: 16),
           const Text(
-            'Welcome to SaiLearn',
+            'Welcome to Sxhol',
             style: TextStyle(
               color: Colors.white,
               fontSize: 28,
