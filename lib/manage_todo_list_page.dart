@@ -307,7 +307,7 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
-                      value: _selectedSubject,
+                      initialValue: _selectedSubject,
                       items: _subjects.map((subject) {
                         return DropdownMenuItem(
                             value: subject, child: Text(subject));

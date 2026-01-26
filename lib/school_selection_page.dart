@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:developer' as developer;
+import 'package:myapp/login_page.dart'; // Import the login page
 
 class SchoolSelectionPage extends StatefulWidget {
   const SchoolSelectionPage({super.key});
@@ -181,7 +182,10 @@ class _SchoolSelectionPageState extends State<SchoolSelectionPage> {
     await prefs.setString('selectedSchoolName', schoolName);
 
     if (mounted) {
-      Navigator.pushReplacementNamed(context, '/login');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
     }
   }
 
@@ -296,7 +300,7 @@ class _SchoolSelectionPageState extends State<SchoolSelectionPage> {
           const Icon(Icons.school, color: Colors.white, size: 60),
           const SizedBox(height: 16),
           const Text(
-            'Welcome to Sxhol',
+            'Welcome to Sailearn',
             style: TextStyle(
               color: Colors.white,
               fontSize: 28,

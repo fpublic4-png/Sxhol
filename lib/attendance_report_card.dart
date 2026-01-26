@@ -61,7 +61,11 @@ class _AttendanceReportCardState extends State<AttendanceReportCard> {
         int leaveDays = 0;
 
         for (var doc in attendanceQuery.docs) {
-          final data = doc.data();
+          final data = doc.data() as Map<String, dynamic>?;
+          if (data == null || data['date'] == null || data['status'] == null) {
+            developer.log('Skipping invalid attendance record: ${doc.id}', name: 'myapp.attendance_card');
+            continue;
+          }
           final DateTime date = DateTime.parse(data['date'] as String);
           final status = data['status'] as String;
           final normalizedDate = DateTime(date.year, date.month, date.day);
