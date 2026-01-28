@@ -438,19 +438,7 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                   ]),
                 ),
                 bottomNavigationBar: _schoolId != null ? 
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16.0),
-                    color: Colors.grey[200],
-                    child: Text(
-                      'School ID: $_schoolId',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ) : null,
+                  const SizedBox.shrink() : null,
     );
   }
 }
