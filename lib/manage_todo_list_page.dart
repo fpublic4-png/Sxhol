@@ -241,14 +241,22 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
       );
       return;
     }
-
-    await FirebaseFirestore.instance.collection('daily_tasks').add({
+    
+    // Create a map for the task data
+    Map<String, dynamic> taskData = {
       'class_name': _classTeacherClass,
       'section': _classTeacherSection,
       'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
       'subject': _selectedSubject,
       'task': _taskController.text,
-    });
+    };
+
+    // Add schoolId if it's not null
+    if (_schoolId != null) {
+      taskData['schoolId'] = _schoolId;
+    }
+
+    await FirebaseFirestore.instance.collection('daily_tasks').add(taskData);
 
     _taskController.clear();
     ScaffoldMessenger.of(context).showSnackBar(
