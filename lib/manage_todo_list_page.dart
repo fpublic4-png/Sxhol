@@ -20,6 +20,7 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
   int _totalStudents = 0;
   bool _isLoading = true;
   String? _errorMessage;
+  String? _schoolId;
 
   DateTime _selectedDate = DateTime.now();
   final _taskController = TextEditingController();
@@ -53,6 +54,12 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final teacherId = prefs.getString('userId'); // Correctly use 'userId'
+      final schoolId = prefs.getString('selectedSchoolId');
+      if(schoolId != null) {
+        setState(() {
+          _schoolId = schoolId;
+        });
+      }
 
       if (teacherId == null) {
         if (mounted) {
@@ -422,6 +429,20 @@ class _ManageTodoListPageState extends State<ManageTodoListPage> {
                     ),
                   ]),
                 ),
+                bottomNavigationBar: _schoolId != null ? 
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16.0),
+                    color: Colors.grey[200],
+                    child: Text(
+                      'School ID: $_schoolId',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ) : null,
     );
   }
 }
